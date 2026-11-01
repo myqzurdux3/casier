@@ -9,7 +9,8 @@
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <p class="muted">{{ t('panel.import_selection_aide') }}</p>
     <p>
-      <label class="inline"><input type="checkbox" name="public" value="1"> {{ t('panel.creer_public') }}</label>
+      <input type="hidden" name="public_present" value="1">
+      <label class="inline"><input type="checkbox" name="public" value="1"{{ ' checked' if playlist_public }}> {{ t('panel.creer_public') }}</label>
       <button {{ 'disabled' if not spotify_ready or running_job }}>{{ t('panel.importer_selection') }}</button>
       <button type="button" class="secondary" onclick="toggleAll(this)">{{ t('panel.tout_cocher') }}</button>
     </p>

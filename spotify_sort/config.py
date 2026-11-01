@@ -231,6 +231,47 @@ def current_settings() -> dict:
     }
 
 
+def _verifier_categories(categories) -> None:
+    if not isinstance(categories, dict):
+        raise ValueError("`categories` doit être un objet.")
+    for group, entries in categories.items():
+        if group not in _GROUPS or not isinstance(entries, dict):
+            raise ValueError(f"Groupe de catégories invalide : {group}")
+        for key, spec in entries.items():
+            if not isinstance(spec, dict):
+                raise ValueError(f"Catégorie invalide : {key}")
+            description = spec.get("description")
+            if not isinstance(description, str) or not description.strip():
+                raise ValueError(f"Description manquante : {key}")
+            if not isinstance(spec.get("name", ""), str):
+                raise ValueError(f"Nom invalide : {key}")
+
+
+def validate_settings(data) -> None:
+    """Lève ValueError si `data` n'a pas la forme attendue.
+
+    Appelée avant toute écriture : un fichier mal formé faisait planter
+    `apply_settings`, donc l'import de ce module, donc le démarrage du serveur.
+    Les champs absents sont permis, les mises à jour étant partielles.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("Les réglages doivent former un objet.")
+    if "tolerance" in data and data["tolerance"] not in {"large", "stricte"}:
+        raise ValueError("`tolerance` vaut « large » ou « stricte ».")
+    if "playlist_public" in data and not isinstance(data["playlist_public"], bool):
+        raise ValueError("`playlist_public` doit être un booléen.")
+    if "playlist_prefix" in data and not isinstance(data["playlist_prefix"], str):
+        raise ValueError("`playlist_prefix` doit être une chaîne.")
+    if "reference_playlists" in data:
+        references = data["reference_playlists"]
+        if not isinstance(references, dict) or not all(
+            isinstance(key, str) for key in references.values()
+        ):
+            raise ValueError("`reference_playlists` associe des noms à des clés.")
+    if "categories" in data:
+        _verifier_categories(data["categories"])
+
+
 def apply_settings(data: dict) -> None:
     """Applique des overrides en mémoire. Les clés absentes gardent leur défaut."""
     global TOLERANCE, PLAYLIST_PUBLIC, PLAYLIST_PREFIX, REFERENCE_PLAYLISTS, LLM_CATEGORIES
@@ -269,7 +310,9 @@ def save_settings(data: dict) -> None:
 def load_settings() -> None:
     if SETTINGS_PATH.exists():
         try:
-            apply_settings(json.loads(SETTINGS_PATH.read_text()))
+            data = json.loads(SETTINGS_PATH.read_text())
+            validate_settings(data)
+            apply_settings(data)
         except (ValueError, OSError) as exc:
             print(f"settings.json ignoré ({exc}) — défauts du code utilisés.")
 

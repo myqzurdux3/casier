@@ -54,6 +54,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "fr": "`limit` doit être un entier positif.",
         "en": "`limit` must be a positive integer.",
     },
+    "erreur.cles_invalides": {
+        "fr": "`keys` doit être une liste de clés.",
+        "en": "`keys` must be a list of keys.",
+    },
     "erreur.job_inconnu": {
         "fr": "Job inconnu — il a peut-être été purgé.",
         "en": "Unknown job — it may have been purged.",
@@ -232,6 +236,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "flash.aucun_classement": {
         "fr": "Aucun classement. Lance d'abord un classement.",
         "en": "No sort yet. Run a sort first.",
+    },
+    "flash.aucune_selection": {
+        "fr": "Aucune playlist cochée : rien n'a été importé.",
+        "en": "No playlist selected: nothing was imported.",
     },
     "flash.titre_retire": {
         "fr": "Titre retiré de la playlist.",

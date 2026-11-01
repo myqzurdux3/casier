@@ -398,11 +398,20 @@ def _register(app: Flask) -> None:
             flash(_t("flash.connecte_spotify"), "error")
             return redirect(url_for("index"))
 
+        cles = request.form.getlist("keys")
+        # Le formulaire d'import envoie toujours sa sélection : vide, elle veut
+        # dire « rien », jamais « tout » comme une absence de filtre.
+        if action == "import" and "public_present" in request.form and not cles:
+            flash(_t("flash.aucune_selection"), "warn")
+            return redirect(url_for("result"))
+
         raw = request.form.get("limit", "").strip()
         params = {
             "limit": int(raw) if raw.isdigit() and int(raw) > 0 else None,
-            "only": request.form.getlist("keys") or None,
-            "public": request.form.get("public") == "1",
+            "only": cles or None,
+            "public": request.form.get("public") == "1"
+            if "public_present" in request.form
+            else None,
         }
         try:
             name, fn, args = service.job_for(action, params)
@@ -429,7 +438,9 @@ def _register(app: Flask) -> None:
         if not document:
             flash(_t("flash.aucun_classement"), "warn")
             return redirect(url_for("index"))
-        return render_template("result.html", document=document)
+        return render_template(
+            "result.html", document=document, playlist_public=config.PLAYLIST_PUBLIC
+        )
 
     @app.post("/result/remove")
     @login_required
@@ -501,7 +512,10 @@ def _register(app: Flask) -> None:
                     or "Catégorie personnalisée.",
                 }
 
-            service.update_settings(data)
+            try:
+                service.update_settings(data)
+            except ValueError as exc:
+                abort(400, str(exc))
             flash(_t("flash.reglages_enregistres"), "ok")
             return redirect(url_for("settings"))
 

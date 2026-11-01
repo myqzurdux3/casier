@@ -293,11 +293,17 @@ def remove_from_result(key: str, track_id: str) -> dict:
 
 
 def update_settings(data: dict) -> dict:
-    """Enregistre les réglages fournis, en conservant ce qui n'est pas transmis."""
+    """Enregistre les réglages fournis, en conservant ce qui n'est pas transmis.
+
+    Lève ValueError, sans rien écrire, si leur forme est invalide.
+    """
+    config.validate_settings(data)
     current = config.current_settings()
     for field in ("tolerance", "playlist_prefix", "playlist_public",
-                  "reference_playlists", "categories"):
+                  "reference_playlists"):
         if field in data:
             current[field] = data[field]
+    # Fusion par groupe : un groupe non transmis ne doit pas disparaître du fichier.
+    current["categories"].update(data.get("categories", {}))
     config.save_settings(current)
     return config.current_settings()

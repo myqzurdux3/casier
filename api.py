@@ -193,9 +193,17 @@ def start_job(action):
     if limit is not None and (not isinstance(limit, int) or limit <= 0):
         raise ApiError("bad_request", i18n.t("erreur.limite_invalide", _lang()), 400)
 
+    keys = body.get("keys")
+    if keys is not None and not (
+        isinstance(keys, list) and all(isinstance(key, str) for key in keys)
+    ):
+        raise ApiError("bad_request", i18n.t("erreur.cles_invalides", _lang()), 400)
+
+    # `public` absent veut dire « selon le réglage » : `None` et non `False`.
+    public = body.get("public")
     name, fn, args = service.job_for(
         action,
-        {"limit": limit, "only": body.get("keys") or None, "public": bool(body.get("public"))},
+        {"limit": limit, "only": keys or None, "public": None if public is None else bool(public)},
         _lang(),
     )
     job = jobs.start(name, fn, *args)
@@ -272,4 +280,7 @@ def put_settings():
     if tolerance is not None and tolerance not in {"large", "stricte"}:
         raise ApiError("bad_request", i18n.t("erreur.tolerance_invalide", _lang()), 400)
 
-    return jsonify(service.update_settings(body))
+    try:
+        return jsonify(service.update_settings(body))
+    except ValueError as exc:
+        raise ApiError("bad_request", str(exc), 400) from exc
