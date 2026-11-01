@@ -143,4 +143,42 @@ describe('client API', () => {
     await api.removeFromResult('rap/us', 'a b');
     assert.strictEqual(vue, '/api/v1/result/rap%2Fus/a%20b');
   });
+
+  for (const [panne, code] of [
+    ['Unable to resolve host "casier.example": No address associated with hostname', 'network'],
+    ['Network request failed', 'network'],
+    ['Trust anchor for certification path not found', 'certificate'],
+    ['Hostname casier.example not verified', 'certificate'],
+    ['java.security.cert.CertPathValidatorException', 'certificate'],
+  ]) {
+    test(`panne « ${panne} » classée ${code}`, async () => {
+      const vraiFetch = globalThis.fetch;
+      globalThis.fetch = async () => {
+        throw new Error(panne);
+      };
+      try {
+        await assert.rejects(api.getStatus(), (error) => {
+          assert.strictEqual(error.code, code);
+          return true;
+        });
+      } finally {
+        globalThis.fetch = vraiFetch;
+      }
+    });
+  }
+
+  test('les erreurs locales portent une clé traduisible', async () => {
+    api.configure({ baseUrl: 'http://127.0.0.1:1' });
+    await assert.rejects(api.getStatus(), (error) => {
+      assert.strictEqual(error.messageKey, 'erreur.injoignable');
+      return true;
+    });
+    api.configure({ baseUrl });
+  });
+
+  test('isSessionPerdue distingue le jeton refusé des autres erreurs', () => {
+    assert.strictEqual(api.isSessionPerdue(new api.ApiError('bad_token', 'x', 401)), true);
+    assert.strictEqual(api.isSessionPerdue(new api.ApiError('network', 'x')), false);
+    assert.strictEqual(api.isSessionPerdue(new Error('x')), false);
+  });
 });

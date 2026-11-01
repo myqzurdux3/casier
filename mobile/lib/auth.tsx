@@ -32,8 +32,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
 
     // Un 401 quelconque doit ramener à la connexion. On ne navigue pas d'ici :
-    // on change l'état, et l'écran monté s'en charge par un <Redirect>.
-    api.configure({ onUnauthorized: () => alive && setSignedIn(false) });
+    // on change l'état, et l'écran monté s'en charge par un <Redirect>. Le jeton
+    // stocké est effacé aussi : il reviendrait sinon au prochain lancement.
+    api.configure({
+      onUnauthorized: () => {
+        void session.clear();
+        if (alive) setSignedIn(false);
+      },
+    });
 
     session
       .load()

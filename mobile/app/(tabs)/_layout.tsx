@@ -1,6 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { View } from 'react-native';
 
+import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
@@ -30,6 +31,12 @@ const icon = ({ focused }: { focused: boolean }) => <TabSquare focused={focused}
 
 export default function TabsLayout() {
   const { t } = useI18n();
+  const { ready, signedIn } = useAuth();
+
+  // Session perdue pendant l'usage : les onglets ne doivent pas rester affichés
+  // en échouant chacun de son côté.
+  if (ready && !signedIn) return <Redirect href="/login" />;
+
   return (
     <Tabs
       screenOptions={{

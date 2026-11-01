@@ -10,31 +10,63 @@
  * — un écran, donc monté après le navigateur — qui redirige.
  */
 
-import { Stack } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter } from 'expo-router';
+import { useShareIntent } from 'expo-share-intent';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AuthProvider } from '@/lib/auth';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
+
+/**
+ * Reçoit le partage Android quel que soit l'écran ouvert.
+ *
+ * L'écran du titre ne peut pas s'en charger seul : il n'est monté qu'une fois
+ * son onglet ouvert. Sans session, le partage attend la connexion.
+ */
+function PartageRacine() {
+  const router = useRouter();
+  const { ready, signedIn } = useAuth();
+  const navigateurPret = Boolean(useRootNavigationState()?.key);
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+
+  useEffect(() => {
+    const lien = shareIntent?.webUrl ?? shareIntent?.text ?? '';
+    if (!hasShareIntent || !lien || !ready || !signedIn || !navigateurPret) return;
+
+    // `partage` distingue deux partages successifs du même lien.
+    router.navigate({
+      pathname: '/track',
+      params: { lien, partage: String(Date.now()) },
+    });
+    resetShareIntent();
+  }, [hasShareIntent, shareIntent, ready, signedIn, navigateurPret, router, resetShareIntent]);
+
+  return null;
+}
 
 /** Séparé de la racine pour pouvoir appeler `useI18n`, qui exige d'être sous
  *  le fournisseur. */
 function Navigateur() {
   const { t } = useI18n();
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="login" options={{ title: t('ecran.connexion') }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="job" options={{ title: t('ecran.progression') }} />
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ title: t('ecran.connexion') }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="job" options={{ title: t('ecran.progression') }} />
+      </Stack>
+      <PartageRacine />
+    </>
   );
 }
 

@@ -76,3 +76,13 @@ test('la détection de langue ne lève jamais et rend une langue connue', () => 
   // fournissait pas Intl, une erreur ici planterait l'app au démarrage.
   assert.ok(LANGUES.includes(detectLang()));
 });
+
+test('chaque erreur locale du client a sa traduction', () => {
+  const source = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'lib', 'api.ts'),
+    'utf8'
+  );
+  const cles = [...source.matchAll(/'(erreur\.[a-z_]+)'/g)].map((m) => m[1]);
+  assert.ok(cles.length >= 4, 'le motif ne trouve plus les clés');
+  for (const cle of cles) assert.ok(MESSAGES[cle], cle);
+});

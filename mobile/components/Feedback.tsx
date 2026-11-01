@@ -23,7 +23,11 @@ export function ErrorBanner({
   if (!error) return null;
 
   const apiError = error instanceof ApiError ? error : null;
-  const message = error instanceof Error ? error.message : String(error);
+  const message = apiError?.messageKey
+    ? t(apiError.messageKey, apiError.messageParams)
+    : error instanceof Error
+      ? error.message
+      : String(error);
   const kind = apiError?.code === 'spotify_disconnected' ? 'warn' : 'error';
 
   return (

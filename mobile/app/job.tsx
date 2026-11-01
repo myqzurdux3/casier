@@ -6,12 +6,13 @@
  * toutes les 1,5 s.
  */
 
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { type ElementRef, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { ErrorBanner, Loading } from '@/components/Feedback';
 import * as api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { bannerStyle, colors, styles } from '@/lib/theme';
 
@@ -20,6 +21,7 @@ const POLL_MS = 1500;
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
+  const { signedIn } = useAuth();
   const [lines, setLines] = useState<string[]>([]);
   const [job, setJob] = useState<api.JobSnapshot | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -49,7 +51,11 @@ export default function JobScreen() {
       } catch (err) {
         if (!alive) return;
         setError(err);
-        timer = setTimeout(poll, POLL_MS * 4);
+        // Job oublié au redémarrage du serveur, ou session perdue : réessayer ne
+        // changerait rien. Le reste, une coupure surtout, se résorbe tout seul.
+        const fini =
+          api.isSessionPerdue(err) || (err instanceof api.ApiError && err.code === 'not_found');
+        if (!fini) timer = setTimeout(poll, POLL_MS * 4);
       }
     }
 
@@ -60,6 +66,7 @@ export default function JobScreen() {
     };
   }, [id]);
 
+  if (api.isSessionPerdue(error) && !signedIn) return <Redirect href="/login" />;
   if (!job && !error) return <Loading label={t('job.ouverture')} />;
 
   return (

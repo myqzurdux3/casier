@@ -2,10 +2,11 @@
  * Titre à l'unité — l'écran qui justifie une app native.
  *
  * Depuis Spotify : « Partager → Casier ». Le lien arrive par l'intention
- * Android, l'écran se remplit et lance le classement sans autre geste.
+ * Android, `PartageRacine` l'ouvre ici avec `?lien=` et le classement démarre
+ * sans autre geste.
  */
 
-import { useShareIntent } from 'expo-share-intent';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -32,7 +33,7 @@ export default function TrackScreen() {
   const [result, setResult] = useState<api.ClassifyResult | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+  const { lien, partage } = useLocalSearchParams<{ lien?: string; partage?: string }>();
   // Le classement est asynchrone : sans cette garde, un rendu intermédiaire
   // relancerait la requête sur le même partage.
   const handled = useRef<string | null>(null);
@@ -54,13 +55,12 @@ export default function TrackScreen() {
   );
 
   useEffect(() => {
-    const shared = shareIntent?.webUrl ?? shareIntent?.text ?? '';
-    if (!hasShareIntent || !shared || handled.current === shared) return;
+    if (!lien || !partage || handled.current === partage) return;
 
-    handled.current = shared;
-    setLink(shared);
-    void classify(shared, add).finally(resetShareIntent);
-  }, [hasShareIntent, shareIntent, add, classify, resetShareIntent]);
+    handled.current = partage;
+    setLink(lien);
+    void classify(lien, add);
+  }, [lien, partage, add, classify]);
 
   const canSubmit = link.trim().length > 0 && !busy;
   const casiers = result?.rows.filter((row) => row.key !== null) ?? [];

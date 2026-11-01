@@ -212,7 +212,8 @@ export default function ResultScreen() {
                         }
                       >
                         <Text
-                          style={[styles.mono, { color: colors.faint, width: 20 }]}
+                          style={[styles.mono, { color: colors.faint, minWidth: 20 }]}
+                          numberOfLines={1}
                         >
                           {String(index + 1).padStart(2, '0')}
                         </Text>

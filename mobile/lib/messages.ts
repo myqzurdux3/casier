@@ -38,6 +38,27 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
     en: 'On the server: ./deploy/make-certs.sh, then copy secrets/ca.crt into mobile/assets/ and rebuild the APK.',
   },
 
+  'erreur.certificat_refuse': {
+    fr: "Le certificat du serveur n'est pas celui attendu par l'app.",
+    en: "The server's certificate is not the one this app expects.",
+  },
+  'erreur.delai_depasse': {
+    fr: 'Le serveur ne répond pas : délai dépassé.',
+    en: 'The server is not responding: timed out.',
+  },
+  'erreur.injoignable': {
+    fr: 'Serveur injoignable. Vérifie le réseau.\n{detail}',
+    en: 'Server unreachable. Check your network.\n{detail}',
+  },
+  'erreur.adresse_absente': {
+    fr: 'Adresse du serveur non configurée.',
+    en: 'Server address not set.',
+  },
+  'erreur.reponse_inattendue': {
+    fr: 'Réponse inattendue du serveur ({status}) :\n{detail}',
+    en: 'Unexpected server response ({status}):\n{detail}',
+  },
+
   // --- Onglets et titres d'écran ---
   'onglet.casier': { fr: 'Casier', en: 'Locker' },
   'onglet.titre': { fr: 'Titre', en: 'Track' },

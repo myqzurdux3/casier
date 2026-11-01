@@ -25,18 +25,36 @@ export class ApiError extends Error {
   code: ErrorCode;
   status: number;
   jobId?: string;
+  /** Pour une erreur née ici : clé traduite à l'affichage. Le serveur, lui,
+   *  traduit ses messages d'après `Accept-Language`. */
+  messageKey?: string;
+  messageParams?: Record<string, string | number>;
 
-  constructor(code: ErrorCode, message: string, status = 0, jobId?: string) {
+  constructor(
+    code: ErrorCode,
+    message: string,
+    status = 0,
+    jobId?: string,
+    messageKey?: string,
+    messageParams?: Record<string, string | number>
+  ) {
     super(message);
     this.code = code;
     this.status = status;
     this.jobId = jobId;
+    this.messageKey = messageKey;
+    this.messageParams = messageParams;
   }
 
   /** Vrai quand rien n'a pu être tenté — bouton « Réessayer » plutôt que message d'erreur. */
   get isTransient(): boolean {
     return this.code === 'network' || this.status >= 500;
   }
+}
+
+/** Vrai quand le serveur ne reconnaît plus ce client : réessayer est inutile. */
+export function isSessionPerdue(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'bad_token';
 }
 
 export type JobAction =
@@ -151,18 +169,34 @@ function networkError(error: unknown): ApiError {
 
   // Android remonte les refus TLS sous forme de message texte. Le distinguer
   // d'une simple coupure évite d'envoyer l'utilisateur vérifier son wifi alors
-  // que le certificat du serveur a changé.
-  if (/certificate|CertPath|SSL|trust anchor|hostname/i.test(message)) {
+  // que le certificat du serveur a changé. « hostname » seul ne suffit pas :
+  // une panne DNS finit par « No address associated with hostname ».
+  if (/certificate|CertPath|SSL|trust anchor|hostname .*not verified/i.test(message)) {
     return new ApiError(
       'certificate',
-      "Le certificat du serveur n'est pas celui attendu par l'app. " +
-        "S'il a été régénéré, il faut reconstruire l'APK avec la nouvelle autorité."
+      "Le certificat du serveur n'est pas celui attendu par l'app.",
+      0,
+      undefined,
+      'erreur.certificat_refuse'
     );
   }
   if (/abort/i.test(message)) {
-    return new ApiError('network', 'Le serveur ne répond pas — délai dépassé.');
+    return new ApiError(
+      'network',
+      'Le serveur ne répond pas — délai dépassé.',
+      0,
+      undefined,
+      'erreur.delai_depasse'
+    );
   }
-  return new ApiError('network', `Serveur injoignable. Vérifie le réseau.\n${message}`);
+  return new ApiError(
+    'network',
+    `Serveur injoignable. Vérifie le réseau.\n${message}`,
+    0,
+    undefined,
+    'erreur.injoignable',
+    { detail: message }
+  );
 }
 
 async function request<T>(
@@ -171,7 +205,13 @@ async function request<T>(
   options: { body?: unknown; slow?: boolean; auth?: boolean } = {}
 ): Promise<T> {
   if (!baseUrl) {
-    throw new ApiError('network', "Adresse du serveur non configurée.");
+    throw new ApiError(
+      'network',
+      'Adresse du serveur non configurée.',
+      0,
+      undefined,
+      'erreur.adresse_absente'
+    );
   }
 
   const controller = new AbortController();
@@ -209,7 +249,10 @@ async function request<T>(
       throw new ApiError(
         'internal',
         `Réponse inattendue du serveur (${response.status}) :\n${raw.slice(0, 200)}`,
-        response.status
+        response.status,
+        undefined,
+        'erreur.reponse_inattendue',
+        { status: response.status, detail: raw.slice(0, 200) }
       );
     }
   }
