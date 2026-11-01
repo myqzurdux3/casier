@@ -4,7 +4,7 @@ import Svg, { Circle, Rect } from 'react-native-svg';
 
 export function Logo({ taille = 72 }: { taille?: number }) {
   return (
-    <Svg width={taille} height={taille} viewBox="0 0 64 64" accessibilityLabel="Casier">
+    <Svg width={taille} height={taille} viewBox="0 0 64 64" aria-label="Casier">
       <Rect width={64} height={64} rx={14} fill="#23262A" />
       <Circle cx={32} cy={26} r={16} fill="#D7E63B" />
       <Circle cx={32} cy={26} r={4} fill="#23262A" />

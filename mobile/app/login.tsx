@@ -9,6 +9,7 @@ import { Logo } from '@/components/Logo';
 import { Touche } from '@/components/Touche';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import * as session from '@/lib/session';
 import { useI18n } from '@/lib/i18n';
 import { colors, styles } from '@/lib/theme';
 
@@ -25,7 +26,9 @@ export default function LoginScreen() {
     setError(null);
     try {
       const url = baseUrl.trim().replace(/\/+$/, '');
-      api.configure({ baseUrl: url });
+      // Enregistrée avant l'appel : sur ordinateur, le pont n'accepte que
+      // l'adresse enregistrée.
+      await session.saveBaseUrl(url);
       const token = await api.login(password, `${Platform.OS} ${Platform.Version}`);
       await signIn(url, token);
       setPassword('');
@@ -57,7 +60,7 @@ export default function LoginScreen() {
         <Text style={styles.label}>{t('connexion.serveur')}</Text>
         <TextInput
           style={styles.input}
-          accessibilityLabel={t('connexion.serveur')}
+          aria-label={t('connexion.serveur')}
           value={baseUrl}
           onChangeText={setBaseUrl}
           autoCapitalize="none"
@@ -70,7 +73,7 @@ export default function LoginScreen() {
         <Text style={styles.label}>{t('connexion.mot_de_passe')}</Text>
         <TextInput
           style={styles.input}
-          accessibilityLabel={t('connexion.mot_de_passe')}
+          aria-label={t('connexion.mot_de_passe')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry

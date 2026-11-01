@@ -6,9 +6,9 @@
  * sans autre geste.
  */
 
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ErrorBanner, Loading } from '@/components/Feedback';
 import { Pochette } from '@/components/Pochette';
@@ -63,6 +63,22 @@ export default function TrackScreen() {
     void classify(lien, add);
   }, [lien, partage, add, classify]);
 
+  // Ctrl+V sans avoir à cliquer dans le champ. Dans un champ, le navigateur colle
+  // déjà tout seul.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web') return;
+      const surColler = (evenement: ClipboardEvent) => {
+        const cible = evenement.target as HTMLElement | null;
+        if (cible?.tagName === 'INPUT' || cible?.tagName === 'TEXTAREA') return;
+        const texte = evenement.clipboardData?.getData('text').trim();
+        if (texte) setLink(texte);
+      };
+      document.addEventListener('paste', surColler);
+      return () => document.removeEventListener('paste', surColler);
+    }, [])
+  );
+
   const canSubmit = link.trim().length > 0 && !busy;
   const casiers = result?.rows.filter((row) => row.key !== null) ?? [];
   const lignes = result?.rows.filter((row) => row.key === null || row.status === 'failed') ?? [];
@@ -74,7 +90,7 @@ export default function TrackScreen() {
 
         <TextInput
           style={styles.input}
-          accessibilityLabel={t('titre.classer')}
+          aria-label={t('titre.classer')}
           value={link}
           onChangeText={setLink}
           placeholder="https://open.spotify.com/track/…"

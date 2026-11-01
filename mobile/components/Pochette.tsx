@@ -45,7 +45,7 @@ export function Pochette({
 
   return (
     <Touche
-      accessibilityLabel={`${casier.name}, ${casier.legende}`}
+      aria-label={`${casier.name}, ${casier.legende}`}
       disabled={!onPress}
       onPress={onPress}
       style={{

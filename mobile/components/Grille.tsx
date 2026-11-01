@@ -6,14 +6,17 @@
  */
 
 import { type ReactElement, useState } from 'react';
-import { FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, useWindowDimensions, View } from 'react-native';
 
 import { type CasierPochette, Pochette } from '@/components/Pochette';
+import { useLarge } from '@/lib/largeur';
 import { colors, styles } from '@/lib/theme';
 
 const MARGE = 20;
 const ECART = 12;
 const POCHETTE_MIN = 150;
+// `onLayout` compte l'ascenseur. Sa place est réservée, voir `desktop/main.js`.
+const ASCENSEUR = Platform.OS === 'web' ? 10 : 0;
 
 export function Grille({
   casiers,
@@ -29,9 +32,11 @@ export function Grille({
   surRafraichir?: () => void;
 }) {
   const fenetre = useWindowDimensions();
+  const large = useLarge();
   const [largeur, setLargeur] = useState(fenetre.width);
-  const utile = largeur - 2 * MARGE;
-  const colonnes = Math.max(2, Math.floor((utile + ECART) / (POCHETTE_MIN + ECART)));
+  const utile = largeur - 2 * MARGE - ASCENSEUR;
+  const possibles = Math.floor((utile + ECART) / (POCHETTE_MIN + ECART));
+  const colonnes = large ? Math.min(6, Math.max(4, possibles)) : Math.max(2, possibles);
   const taille = Math.floor((utile - (colonnes - 1) * ECART) / colonnes);
 
   return (
@@ -42,7 +47,11 @@ export function Grille({
       data={casiers}
       numColumns={colonnes}
       keyExtractor={(casier) => casier.key}
-      onLayout={(event) => setLargeur(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        // Un onglet caché mesure zéro : on garde la dernière vraie largeur.
+        const mesuree = event.nativeEvent.layout.width;
+        if (mesuree > 0) setLargeur(mesuree);
+      }}
       columnWrapperStyle={{ gap: ECART, paddingHorizontal: MARGE }}
       ItemSeparatorComponent={() => <View style={{ height: ECART }} />}
       ListHeaderComponent={entete}

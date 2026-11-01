@@ -39,7 +39,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
         onRequestClose={fermer}
       >
         <Pressable
-          accessibilityLabel={t('commun.annuler')}
+          aria-label={t('commun.annuler')}
           onPress={fermer}
           style={{
             flex: 1,

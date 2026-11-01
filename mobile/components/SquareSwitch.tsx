@@ -42,9 +42,10 @@ export function SquareSwitch({
 
   return (
     <Pressable
-      accessibilityRole="switch"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: value, disabled: Boolean(disabled) }}
+      role="switch"
+      aria-label={label}
+      aria-checked={value}
+      aria-disabled={Boolean(disabled)}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
       style={{

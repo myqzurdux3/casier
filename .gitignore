@@ -31,3 +31,8 @@ mobile/*.keystore
 to-run-before.txt
 how-to-build.txt
 *.local.sh
+
+# App de bureau
+desktop/node_modules/
+desktop/genere/
+desktop/out/

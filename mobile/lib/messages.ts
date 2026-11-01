@@ -70,8 +70,8 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
 
   // --- Connexion ---
   'connexion.aide': {
-    fr: "Le mot de passe est celui du panel web (WEB_PASSWORD). L'app le change une fois contre un jeton, conservé dans le stockage sécurisé du téléphone.",
-    en: 'The password is the web panel one (WEB_PASSWORD). The app swaps it once for a token, kept in the phone’s secure storage.',
+    fr: "Le mot de passe est celui du panel web (WEB_PASSWORD). L'app le change une fois contre un jeton, conservé dans le stockage sécurisé de l'appareil.",
+    en: 'The password is the web panel one (WEB_PASSWORD). The app swaps it once for a token, kept in the device’s secure storage.',
   },
   'connexion.serveur': { fr: 'Serveur', en: 'Server' },
   'connexion.mot_de_passe': { fr: 'Mot de passe', en: 'Password' },
@@ -89,6 +89,7 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
     fr: "Connecte ton compte Spotify depuis le panel web : la liaison OAuth passe par un navigateur.",
     en: 'Connect your Spotify account from the web panel: OAuth linking goes through a browser.',
   },
+  'accueil.ouvrir_panel': { fr: 'Ouvrir le panel', en: 'Open the panel' },
   'accueil.suivre_job': { fr: 'Suivre « {name} »', en: 'Follow “{name}”' },
   'accueil.trier': { fr: 'Trier', en: 'Sort' },
   'accueil.estimation': { fr: '{count} titres · {duree}', en: '{count} tracks · {duree}' },
@@ -125,6 +126,10 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'tri.comptes': {
     fr: '{casiers} casiers · {titres} titres',
     en: '{casiers} crates · {titres} tracks',
+  },
+  'tri.aide_ordinateur': {
+    fr: 'Clic droit ou Suppr sur un titre pour le retirer. Le retrait ne touche que le classement local — relance un import pour le répercuter sur Spotify.',
+    en: 'Right-click a track or press Delete to remove it. Removal only affects the local sort — run an import to push it to Spotify.',
   },
   'tri.aide': {
     fr: "Appui long sur un titre pour le retirer. Le retrait ne touche que le classement local — relance un import pour le répercuter sur Spotify.",
@@ -194,6 +199,10 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'reglages.moods': { fr: 'Moods', en: 'Moods' },
   'reglages.genres': { fr: 'Genres', en: 'Genres' },
   'reglages.specials': { fr: 'Catégories spéciales', en: 'Special categories' },
+  'reglages.groupe_aide_ordinateur': {
+    fr: 'Clic droit ou Suppr pour supprimer · création et descriptions depuis le panel web',
+    en: 'Right-click or Delete to remove · create and edit descriptions from the web panel',
+  },
   'reglages.groupe_aide': {
     fr: 'Appui long pour supprimer · création et descriptions depuis le panel web',
     en: 'Long-press to delete · create and edit descriptions from the web panel',
@@ -209,8 +218,8 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'reglages.supprimer': { fr: 'Supprimer', en: 'Delete' },
   'reglages.langue': { fr: 'Langue', en: 'Language' },
   'reglages.langue_aide': {
-    fr: "« Automatique » suit la langue du téléphone. Les noms de playlists ne changent pas : ce sont ceux de ton compte Spotify.",
-    en: '“Automatic” follows the phone’s language. Playlist names never change: they are the ones on your Spotify account.',
+    fr: "« Automatique » suit la langue de l'appareil. Les noms de playlists ne changent pas : ce sont ceux de ton compte Spotify.",
+    en: '“Automatic” follows the device’s language. Playlist names never change: they are the ones on your Spotify account.',
   },
   'reglages.langue.auto': { fr: 'Automatique', en: 'Automatic' },
   'reglages.langue.fr': { fr: 'Français', en: 'French' },

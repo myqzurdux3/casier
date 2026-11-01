@@ -11,6 +11,7 @@ import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useDonnee } from '@/lib/cache';
 import { useI18n, type Traduire } from '@/lib/i18n';
+import { ouvrirPanel } from '@/lib/stockage';
 import { bannerStyle, colors, styles } from '@/lib/theme';
 
 /**
@@ -65,7 +66,7 @@ function Chip({ on, label }: { on: boolean; label: string }) {
 }
 
 export default function DashboardScreen() {
-  const { signOut } = useAuth();
+  const { baseUrl, signOut } = useAuth();
   const { t } = useI18n();
   const etat = useDonnee('etat', api.getStatus);
   const resume = useDonnee('resume', api.getResumeOuRien);
@@ -158,6 +159,12 @@ export default function DashboardScreen() {
           {!status.spotify_ready && (
             <View style={[styles.banner, bannerStyle('warn')]}>
               <Text style={styles.text}>{t('accueil.avertissement_spotify')}</Text>
+              <Touche
+                style={[styles.buttonGhost, { marginTop: 10 }]}
+                onPress={() => void ouvrirPanel(baseUrl).catch(setErreurAction)}
+              >
+                <Text style={styles.buttonGhostText}>{t('accueil.ouvrir_panel')}</Text>
+              </Touche>
             </View>
           )}
 

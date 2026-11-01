@@ -28,7 +28,8 @@ export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   // Le contenu ne met plus de marge : ce sont les sections qui portent leur
   // retrait, pour que leurs filets aillent d'un bord à l'autre de l'écran.
-  content: { padding: 0, gap: 0 },
+  // Largeur bornée : sur ordinateur, un formulaire n'a pas à courir sur 1400 px.
+  content: { padding: 0, gap: 0, width: '100%', maxWidth: 760, alignSelf: 'center' },
   // Anciennement une carte posée sur le fond. Devient une section : même fond
   // que l'écran, séparée de la précédente par un filet d'un pixel.
   card: {

@@ -38,8 +38,10 @@ function Barre({ fraction }: { fraction: number }) {
 
   return (
     <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(fraction * 100)}
       style={{ height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: 'hidden' }}
     >
       <Animated.View
@@ -156,7 +158,7 @@ export default function JobScreen() {
 
       <Touche
         style={[styles.listRow, { paddingHorizontal: 20 }]}
-        accessibilityState={{ expanded: journalOuvert }}
+        aria-expanded={journalOuvert}
         onPress={() => setJournalOuvert((ouvert) => !ouvert)}
       >
         <Text style={[styles.label, { flex: 1 }]}>

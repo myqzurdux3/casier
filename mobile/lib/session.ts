@@ -37,6 +37,11 @@ export async function load(): Promise<Session | null> {
   return { baseUrl, token };
 }
 
+export async function saveBaseUrl(baseUrl: string): Promise<void> {
+  await stockage.ecrire(URL_KEY, baseUrl);
+  api.configure({ baseUrl });
+}
+
 export async function save(baseUrl: string, token: string): Promise<void> {
   await Promise.all([
     stockage.ecrire(TOKEN_KEY, token),

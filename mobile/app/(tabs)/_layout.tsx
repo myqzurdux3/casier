@@ -1,9 +1,11 @@
 import { Redirect, Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
+import { BarreLaterale } from '@/components/BarreLaterale';
 import { Icone, type NomIcone } from '@/components/Icones';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { useLarge } from '@/lib/largeur';
 import { colors } from '@/lib/theme';
 
 const icone =
@@ -13,6 +15,7 @@ const icone =
 export default function TabsLayout() {
   const { t } = useI18n();
   const { ready, signedIn } = useAuth();
+  const large = useLarge();
 
   // Session perdue pendant l'usage : les onglets ne doivent pas rester affichés
   // en échouant chacun de son côté.
@@ -20,7 +23,9 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={large ? (props) => <BarreLaterale {...props} /> : undefined}
       screenOptions={{
+        tabBarPosition: large ? 'left' : 'bottom',
         headerStyle: {
           backgroundColor: colors.bg,
           elevation: 0,

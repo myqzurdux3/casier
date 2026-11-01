@@ -2,7 +2,7 @@
 
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { Platform, FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { useConfirmation } from '@/components/Confirmation';
 import { Empty, ErrorBanner, Loading } from '@/components/Feedback';
@@ -39,10 +39,10 @@ const LigneTitre = memo(function LigneTitre({
   return (
     <Touche
       style={[styles.listRow, { paddingHorizontal: 20 }]}
-      accessibilityLabel={ligne.artistes ? `${ligne.titre}, ${ligne.artistes}` : ligne.titre}
+      aria-label={ligne.artistes ? `${ligne.titre}, ${ligne.artistes}` : ligne.titre}
       accessibilityActions={[{ name: 'retirer', label: actionRetirer }]}
       onAccessibilityAction={() => surRetirer(ligne)}
-      onLongPress={() => surRetirer(ligne)}
+      surRetrait={() => surRetirer(ligne)}
     >
       <Text style={[styles.mono, { color: colors.faint, minWidth: 24 }]} numberOfLines={1}>
         {String(ligne.rang).padStart(2, '0')}
@@ -131,7 +131,7 @@ export default function CasierScreen() {
             <ErrorBanner error={erreurRetrait ?? erreur} onRetry={rafraichir} />
             {casier ? (
               <View style={styles.card}>
-                <Text style={styles.muted}>{t('tri.aide')}</Text>
+                <Text style={styles.muted}>{t(Platform.OS === 'web' ? 'tri.aide_ordinateur' : 'tri.aide')}</Text>
               </View>
             ) : null}
           </>

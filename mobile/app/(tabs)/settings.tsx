@@ -9,6 +9,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import {
+  Platform,
   RefreshControl,
   ScrollView,
   Text,
@@ -46,7 +47,7 @@ function Segments<T extends string>({
 }) {
   return (
     <View
-      accessibilityRole="radiogroup"
+      role="radiogroup"
       style={{
         flexDirection: 'row',
         borderWidth: 1,
@@ -60,8 +61,9 @@ function Segments<T extends string>({
         return (
           <Touche
             key={option}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: actif, disabled: Boolean(desactive) }}
+            role="radio"
+            aria-checked={actif}
+            aria-disabled={Boolean(desactive)}
             disabled={desactive}
             onPress={() => surChoix(option)}
             style={[
@@ -182,7 +184,7 @@ export default function SettingsScreen() {
         <Text style={styles.label}>{t('reglages.prefixe')}</Text>
         <TextInput
           style={styles.input}
-          accessibilityLabel={t('reglages.prefixe')}
+          aria-label={t('reglages.prefixe')}
           defaultValue={settings.playlist_prefix}
           placeholder={t('reglages.prefixe_exemple')}
           placeholderTextColor={colors.faint}
@@ -210,7 +212,7 @@ export default function SettingsScreen() {
           <View key={group} style={styles.card}>
             <Touche
               style={styles.row}
-              accessibilityState={{ expanded: open }}
+              aria-expanded={open}
               onPress={() => setOpenGroup(open ? null : group)}
             >
               <Text style={[styles.heading, { flex: 1 }]}>{t(`reglages.${group}`)}</Text>
@@ -222,7 +224,7 @@ export default function SettingsScreen() {
             {/* Une seule fois dans l'en-tête : répété sous chaque catégorie,
                 c'était du bruit. */}
             {open && (
-              <Text style={styles.label}>{t('reglages.groupe_aide')}</Text>
+              <Text style={styles.label}>{t(Platform.OS === 'web' ? 'reglages.groupe_aide_ordinateur' : 'reglages.groupe_aide')}</Text>
             )}
 
             {open &&
@@ -230,10 +232,10 @@ export default function SettingsScreen() {
                 <Touche
                   key={key}
                   style={styles.listRow}
-                  accessibilityLabel={entry.name}
+                  aria-label={entry.name}
                   accessibilityActions={[{ name: 'supprimer', label: t('reglages.supprimer') }]}
                   onAccessibilityAction={() => removeCategory(group, key, entry.name)}
-                  onLongPress={() => removeCategory(group, key, entry.name)}
+                  surRetrait={() => removeCategory(group, key, entry.name)}
                 >
                   {/* Aligné sur la première ligne de texte et non centré : la
                       description peut courir sur deux lignes. */}
