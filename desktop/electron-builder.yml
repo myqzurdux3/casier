@@ -1,0 +1,37 @@
+# Construire avec l'adresse du serveur, comme pour l'APK :
+#   SPOTIFY_SORT_HOST=192.0.2.10 SPOTIFY_SORT_PORT=8000 npm run paquet
+appId: com.casier.bureau
+productName: Casier
+directories:
+  output: out
+  buildResources: build
+files:
+  - main.js
+  - preload.js
+  - pont.js
+  - coffre.js
+  - build/icons/512x512.png
+extraResources:
+  - from: genere
+    to: genere
+linux:
+  target: deb
+  category: AudioVideo
+  executableName: casier
+  icon: build/icons
+  synopsis: Range tes titres likés en playlists
+  desktop:
+    entry:
+      Name: Casier
+      Comment: Range tes titres likés en playlists
+      StartupWMClass: casier
+      Categories: AudioVideo;Audio;
+deb:
+  maintainer: Casier <noreply@example.com>
+  depends:
+    - libgtk-3-0t64 | libgtk-3-0
+    - libnss3
+    - libsecret-1-0
+    - libxss1
+    - libxtst6
+    - xdg-utils
