@@ -11,7 +11,7 @@ module.exports = {
   expo: {
     name: 'Casier',
     slug: 'spotify-sort',
-    version: '0.5.0',
+    version: '0.6.0',
     orientation: 'portrait',
     scheme: 'spotifysort',
     userInterfaceStyle: 'dark',
@@ -21,7 +21,7 @@ module.exports = {
     // de l'employer comme icône d'application.
     android: {
       package: 'fr.spotifysort.app',
-      versionCode: 1,
+      versionCode: 2,
       permissions: ['INTERNET'],
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',

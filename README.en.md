@@ -20,6 +20,10 @@
   <img src="docs/images/app-reglages.png" width="205" alt="Settings">
 </p>
 
+<p align="center">
+  <img src="docs/images/bureau.png" width="820" alt="Casier on desktop">
+</p>
+
 ---
 
 A track can belong to several playlists, and no track is left behind.
@@ -48,15 +52,16 @@ So sorting happens on two levels:
 | Rules | decades (1950s → 2020s), “very old” | album release date |
 | Claude | mood, genre, classics, novelty, film and TV… | semantic judgement on the metadata |
 
-## The three surfaces
+## The four surfaces
 
 | | What it's for |
 |---|---|
 | **CLI** | the full engine, scriptable, ideal for the first big pass |
 | **Web panel** | drive everything from a browser, watch a sort live, edit the taxonomy |
 | **Android app** | from Spotify, “Share → Casier” files a track in one gesture |
+| **Linux app** | the same screens in a real window, installed as a `.deb` |
 
-All three share `service.py` and `jobs.py`: a sort started from the phone can be
+All four share `service.py` and `jobs.py`: a sort started from the phone can be
 followed from the computer, and the other way round.
 
 ## Generated playlists
@@ -269,6 +274,22 @@ documentation address. Set yours at build time:
 export SPOTIFY_SORT_HOST=your.server SPOTIFY_SORT_PORT=8000
 npx expo prebuild --platform android --clean
 ```
+
+## Linux app
+
+The same interface as the Android app, in an Electron window: wide grid, sidebar,
+right-click or Delete to remove a track, Ctrl+V on the Track screen.
+
+```bash
+cd desktop
+npm install
+SPOTIFY_SORT_HOST=your.server SPOTIFY_SORT_PORT=8000 npm run paquet
+sudo apt install ./out/casier_*.deb
+```
+
+Building needs `mobile/assets/ca.crt`. The token is encrypted by the system
+keyring. Without a keyring it stays in memory and the password is asked at every
+launch: it is never written in clear.
 
 ## Languages
 

@@ -20,6 +20,10 @@
   <img src="docs/images/app-reglages.png" width="205" alt="Réglages">
 </p>
 
+<p align="center">
+  <img src="docs/images/bureau.png" width="820" alt="Casier sur ordinateur">
+</p>
+
 ---
 
 Un titre peut appartenir à plusieurs playlists, et aucun titre n'est laissé de côté.
@@ -47,15 +51,16 @@ Le tri se fait donc en deux étages :
 | Règles | décennies (1950s → 2020s), « très vieux » | date de sortie de l'album |
 | Claude | mood, genre, classiques, troll, films et séries… | jugement sémantique sur les métadonnées |
 
-## Les trois surfaces
+## Les quatre surfaces
 
 | | Pour quoi faire |
 |---|---|
 | **CLI** | le moteur complet, scriptable, idéal pour la première grosse passe |
 | **Panel web** | tout piloter depuis un navigateur, suivre un tri en direct, éditer la taxonomie |
 | **App Android** | depuis Spotify, « Partager → Casier » range un titre en un geste |
+| **App Linux** | les mêmes écrans dans une vraie fenêtre, installée en `.deb` |
 
-Les trois partagent `service.py` et `jobs.py` : un tri lancé depuis le téléphone
+Les quatre partagent `service.py` et `jobs.py` : un tri lancé depuis le téléphone
 se suit depuis l'ordinateur, et réciproquement.
 
 ## Playlists générées
@@ -264,6 +269,23 @@ construction :
 export SPOTIFY_SORT_HOST=ton.serveur SPOTIFY_SORT_PORT=8000
 npx expo prebuild --platform android --clean
 ```
+
+## App Linux
+
+La même interface que l'app Android, dans une fenêtre Electron : grille large,
+barre latérale, clic droit ou Suppr pour retirer un titre, Ctrl+V sur l'écran
+Titre.
+
+```bash
+cd desktop
+npm install
+SPOTIFY_SORT_HOST=ton.serveur SPOTIFY_SORT_PORT=8000 npm run paquet
+sudo apt install ./out/casier_*.deb
+```
+
+La construction a besoin de `mobile/assets/ca.crt`. Le jeton est chiffré par le
+trousseau du système. Sans trousseau, il reste en mémoire et le mot de passe est
+redemandé à chaque lancement : il n'est jamais écrit en clair.
 
 ## Langues
 

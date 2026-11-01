@@ -272,3 +272,32 @@ describe('client API', () => {
     api.configure({ transport: null });
   });
 });
+
+test('une requête attend la relecture de la session', async () => {
+  let liberer;
+  const preparation = new Promise((resolve) => (liberer = resolve));
+  api.configure({
+    baseUrl: '',
+    preparation,
+    transport: async () => ({ status: 200, text: '{"ok":true}', etag: null }),
+  });
+
+  const requete = api.getStatus();
+  api.configure({ baseUrl: 'https://serveur.example', token: 'jeton' });
+  liberer();
+  await requete;
+
+  api.configure({ preparation: null, transport: null });
+});
+
+test('une relecture de session en échec ne bloque pas les requêtes', async () => {
+  api.configure({
+    baseUrl: 'https://serveur.example',
+    preparation: Promise.reject(new Error('trousseau fermé')),
+    transport: async () => ({ status: 200, text: '{"ok":true}', etag: null }),
+  });
+
+  await api.getStatus();
+
+  api.configure({ preparation: null, transport: null });
+});

@@ -180,6 +180,7 @@ let token = '';
 let language = 'fr';
 let onUnauthorized: (() => void) | null = null;
 let transport: Transport = transportFetch;
+let preparation: Promise<unknown> | null = null;
 // Dernier résultat reçu : le serveur répond 304 tant qu'il n'a pas changé.
 let resultat: { etag: string; document: ResultDocument } | null = null;
 
@@ -190,6 +191,8 @@ export function configure(options: {
   onUnauthorized?: () => void;
   /** `null` revient au transport par défaut. */
   transport?: Transport | null;
+  /** Relecture de la session, que toute requête attend. */
+  preparation?: Promise<unknown> | null;
 }) {
   if (options.baseUrl !== undefined) baseUrl = options.baseUrl.replace(/\/+$/, '');
   if (options.token !== undefined) {
@@ -200,6 +203,7 @@ export function configure(options: {
   if (options.language !== undefined) language = options.language;
   if (options.onUnauthorized !== undefined) onUnauthorized = options.onUnauthorized;
   if (options.transport !== undefined) transport = options.transport ?? transportFetch;
+  if (options.preparation !== undefined) preparation = options.preparation;
 }
 
 export function currentBaseUrl(): string {
@@ -253,6 +257,8 @@ async function request<T>(
     onEtag?: (etag: string | null) => void;
   } = {}
 ): Promise<T> {
+  await preparation?.catch(() => undefined);
+
   if (!baseUrl) {
     throw new ApiError(
       'network',

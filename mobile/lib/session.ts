@@ -23,7 +23,7 @@ export interface Session {
   token: string;
 }
 
-export async function load(): Promise<Session | null> {
+async function lire(): Promise<Session | null> {
   const [token, storedUrl] = await Promise.all([
     stockage.lire(TOKEN_KEY),
     stockage.lire(URL_KEY),
@@ -35,6 +35,15 @@ export async function load(): Promise<Session | null> {
   }
   api.configure({ baseUrl, token });
   return { baseUrl, token };
+}
+
+// Lancée dès l'import : les effets des écrans passent avant celui d'AuthProvider,
+// et leurs premières requêtes ne doivent pas partir sans adresse ni jeton.
+const premiereLecture = lire();
+api.configure({ preparation: premiereLecture });
+
+export function load(): Promise<Session | null> {
+  return premiereLecture;
 }
 
 export async function saveBaseUrl(baseUrl: string): Promise<void> {

@@ -7,7 +7,7 @@ playlists et aux likés.
 ## Prérequis
 
 - Le backend déployé en TLS — voir `../deploy/README.md`, section 4.
-- Node 20 ou plus.
+- Node 22.13 ou plus.
 - Un compte Expo (gratuit) pour construire l'APK.
 
 ## Installation
@@ -110,12 +110,15 @@ l'APK. L'app le dit clairement plutôt que d'afficher une panne réseau.
 | Chemin | Rôle |
 |---|---|
 | `lib/api.ts` | seul module réseau — jeton, erreurs typées, délais |
-| `lib/session.ts` | jeton dans SecureStore, adresse du serveur |
+| `lib/session.ts` | jeton et adresse du serveur |
+| `lib/stockage.ts` | stockage sécurisé et services propres à la plateforme, variante `.web.ts` pour le bureau |
+| `lib/cache.ts` | dernière réponse de chaque lecture, gardée si le serveur est injoignable |
 | `app/login.tsx` | mot de passe échangé contre un jeton |
-| `app/(tabs)/index.tsx` | état et lancement des tâches |
-| `app/job.tsx` | journal, curseur `since` toutes les 1,5 s |
+| `app/(tabs)/dashboard.tsx` | état, casiers et lancement des tâches |
+| `app/job.tsx` | progression et journal, curseur `since` toutes les 1,5 s |
 | `app/(tabs)/track.tsx` | titre à l'unité et partage Spotify |
-| `app/(tabs)/result.tsx` | playlists calculées, retrait d'un titre |
+| `app/(tabs)/result.tsx` | casiers calculés, en grille |
+| `app/casier/[key].tsx` | titres d'un casier, retrait d'un titre |
 | `app/(tabs)/settings.tsx` | tolérance, préfixe, taxonomie |
 
 ## Ce que l'app ne fait pas
@@ -123,6 +126,7 @@ l'APK. L'app le dit clairement plutôt que d'afficher une panne réseau.
 La connexion OAuth à Spotify passe par un navigateur : elle se fait depuis le
 panel web, une fois. L'app consomme ensuite le token du serveur.
 
-Pas de notifications push, pas de mode hors-ligne. Un job lancé depuis le
+Pas de notifications push. Sans réseau, l'app affiche ce qu'elle a déjà lu mais
+ne peut rien lancer. Un job lancé depuis le
 téléphone continue sur le serveur si l'app est fermée ; il suffit de rouvrir
 l'app pour retrouver sa progression.
