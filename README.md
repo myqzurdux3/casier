@@ -27,7 +27,7 @@
 ---
 
 Un titre peut appartenir à plusieurs playlists, et aucun titre n'est laissé de côté.
-Ligne de commande, panel web et app Android, sur le même moteur.
+Ligne de commande, site web et apps Android et Linux, sur le même moteur.
 
 ```bash
 python main.py fetch    # lit tes titres likés
@@ -72,7 +72,7 @@ se suit depuis l'ordinateur, et réciproquement.
 
 Tout est modifiable dans `spotify_sort/config.py` : ajoute une clé au bon
 dictionnaire avec une description, elle est automatiquement prise en compte par
-le prompt, l'export et l'import. Le panel web permet la même chose sans toucher
+le prompt, l'export et l'import. Le site web permet la même chose sans toucher
 au code.
 
 ### Régler le remplissage
@@ -263,8 +263,8 @@ redemandé à chaque lancement : il n'est jamais écrit en clair.
 
 ## Langues
 
-L'app et le panel sont bilingues français / anglais. L'app suit la langue du
-téléphone, avec un choix explicite dans Réglages ; le panel suit l'en-tête
+L'app et le site sont bilingues français / anglais. L'app suit la langue du
+téléphone, avec un choix explicite dans Réglages ; le site suit la langue du navigateur et l'en-tête
 `Accept-Language` du navigateur.
 
 Ne sont **pas** traduits, délibérément : les noms de playlists, qui sont les

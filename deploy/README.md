@@ -93,7 +93,7 @@ Puis côté app, voir `mobile/README.md`.
 
 ### Choisir le port
 
-Le port sert à la fois au panel et à l'app — un seul, en TLS. Beaucoup
+Le port sert à la fois au site et à l'app — un seul, en TLS. Beaucoup
 d'hébergeurs n'ouvrent qu'une poignée de ports dans leur pare-feu amont, hors
 de la machine : `ufw status` et `iptables -S` ne montrent alors rien alors que
 le port reste injoignable de l'extérieur. Vérifie avant de choisir :
@@ -116,7 +116,7 @@ générique.
 ## 5. HTTPS avec un domaine (alternative)
 
 Si tu préfères un certificat reconnu par les navigateurs — utile pour consulter
-le panel depuis n'importe où sans avertissement — retire `--certfile`/`--keyfile`
+le site depuis n'importe où sans avertissement — retire `--certfile`/`--keyfile`
 de l'unité, remets `BIND=127.0.0.1:8000`, et place Caddy devant.
 
 Règle Spotify, citée de la documentation :
@@ -176,10 +176,10 @@ caractère.
 ## Se connecter sans domaine
 
 Une IP publique en HTTP est refusée par Spotify. Mais l'adresse de bouclage est
-acceptée en HTTP — et un tunnel SSH fait passer le panel du VPS pour du
+acceptée en HTTP — et un tunnel SSH fait passer le site du VPS pour du
 `127.0.0.1` côté navigateur.
 
-### Tunnel SSH vers le panel (recommandé sans domaine)
+### Tunnel SSH vers le site (recommandé sans domaine)
 
 Le VPS n'écoute que sur `127.0.0.1:8000`, donc rien n'est exposé publiquement.
 
@@ -207,7 +207,7 @@ Laisse la session ouverte et va sur <http://127.0.0.1:8000> dans ton navigateur.
 Ton navigateur voit du `127.0.0.1`, Spotify aussi, le callback redescend par le
 tunnel. Tout fonctionne, OAuth compris.
 
-Limite : le panel n'est joignable que via le tunnel. Pour un accès depuis le
+Limite : le site n'est joignable que via le tunnel. Pour un accès depuis le
 téléphone ou sans SSH, il faut un domaine et HTTPS.
 
 ### Copier un token obtenu en local

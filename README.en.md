@@ -27,7 +27,7 @@
 ---
 
 A track can belong to several playlists, and no track is left behind.
-Command line, web panel and Android app, all on the same engine.
+Command line, website, and Android and Linux apps, all on the same engine.
 
 ```bash
 python main.py fetch    # reads your liked songs
@@ -266,8 +266,8 @@ launch: it is never written in clear.
 
 ## Languages
 
-The app and the panel are bilingual, French and English. The app follows the
-phone's language, with an explicit choice in Settings; the panel follows the
+The app and the site are bilingual, French and English. The app follows the
+phone's language, with an explicit choice in Settings; the site follows the
 browser's `Accept-Language` header.
 
 Deliberately **not** translated: playlist names, which are the real names on
@@ -286,7 +286,7 @@ spotify_sort/jobs.py      long-running background jobs with a readable log
 ### Tests
 
 ```bash
-python -m pytest          # API, jobs, service, panel regression, translations
+python -m pytest          # API, jobs, service, site, translations
 cd mobile && npm test     # API client, colours, message catalogue
 cd mobile && npx tsc --noEmit
 ```
