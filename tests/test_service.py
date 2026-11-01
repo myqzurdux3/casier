@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from spotify_sort import classify, service
+from spotify_sort import classify, fichiers, service
 
 
 @pytest.fixture(autouse=True)
@@ -138,3 +138,13 @@ def test_status_sans_donnees(fake_spotify):
     assert etat["liked_count"] == 0
     assert etat["has_result"] is False
     assert etat["playlist_count"] == 0
+
+
+def test_rattraper_les_likes_met_le_compteur_a_jour(fake_spotify):
+    fake_spotify.saved = {"a"}
+    fake_spotify.playlists = {"Chill": "p1"}
+    fake_spotify.items = {"p1": ["a", "b"]}
+    fichiers.ecrire_json(service.LIKED, [{"id": "a"}])
+    assert service.task_sync_likes() == 1
+    assert {t["id"] for t in service.load(service.LIKED)} == {"a", "b"}
+    service.LIKED.unlink()

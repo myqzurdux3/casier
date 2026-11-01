@@ -174,8 +174,7 @@ def status() -> dict:
 # --- Tâches longues ---------------------------------------------------------
 
 
-def task_fetch():
-    spotify = Spotify()
+def _rafraichir_likes(spotify) -> list[dict]:
     print("Récupération des titres likés…")
     tracks = spotify.liked_tracks()
     fichiers.ecrire_json(LIKED, tracks)
@@ -184,7 +183,11 @@ def task_fetch():
     if spotify.attach_artist_genres(tracks):
         fichiers.ecrire_json(LIKED, tracks)
         print("Genres ajoutés.")
-    return len(tracks)
+    return tracks
+
+
+def task_fetch():
+    return len(_rafraichir_likes(Spotify()))
 
 
 def task_reference():
@@ -250,6 +253,8 @@ def task_sync_likes():
 
     added = spotify.save_tracks(every)
     print(f"\n{added} titres ajoutés aux Titres likés.")
+    if added:
+        _rafraichir_likes(spotify)
     return added
 
 
@@ -314,6 +319,9 @@ def job_for(action: str, params: dict | None = None, langue: str = i18n.DEFAUT):
 # Clé de traduction du nom des Titres likés. Ce n'est pas une playlist du
 # compte : c'est la bibliothèque elle-même, donc un libellé d'interface.
 LIKED_SONGS = "@liked_songs"
+_CHAMPS_TITRE = (
+    "uri", "title", "artists", "album", "release_date", "popularity", "added_at", "genres",
+)
 
 
 def _row(key: str | None, name: str, verdict: str, detail: str | None = None) -> dict:
@@ -324,6 +332,40 @@ def _row(key: str | None, name: str, verdict: str, detail: str | None = None) ->
     le fait sans aller-retour réseau.
     """
     return {"key": key, "name": name, "status": verdict, "detail": detail}
+
+
+def _noter_like(track: dict) -> None:
+    """Reporte un titre liké dans `liked.json`, en tête comme le ferait Spotify.
+
+    Sans fichier, rien n'est créé : un seul titre passerait pour toute la
+    bibliothèque.
+    """
+    with _RESULT_LOCK:
+        likes = load(LIKED)
+        if likes is None or any(t.get("id") == track["id"] for t in likes):
+            return
+        fichiers.ecrire_json(LIKED, [track, *likes])
+
+
+def _noter_dans_casier(track: dict, key: str) -> None:
+    """Reporte un titre rangé dans le classement, pour le voir dans son casier."""
+    with _RESULT_LOCK:
+        document = load(PLAYLISTS)
+        if document is None or not any(p["key"] == key for p in document["playlists"]):
+            return
+        playlists = [
+            {**p, "track_ids": [*p["track_ids"], track["id"]]}
+            if p["key"] == key and track["id"] not in p["track_ids"]
+            else p
+            for p in document["playlists"]
+        ]
+        tracks = {
+            **document.get("tracks", {}),
+            track["id"]: {champ: track.get(champ) for champ in _CHAMPS_TITRE},
+        }
+        fichiers.ecrire_json(
+            PLAYLISTS, {**document, "playlists": playlists, "tracks": tracks, "track_count": len(tracks)}
+        )
 
 
 def classify_one(link: str, add: bool) -> dict:
@@ -348,6 +390,7 @@ def classify_one(link: str, add: bool) -> dict:
     if add:
         try:
             liked = ensure_liked(spotify, [track["id"]])
+            _noter_like(track)
             rows.append(_row(None, LIKED_SONGS,
                              "added" if liked else "already_present"))
         except SpotifyError as exc:
@@ -374,6 +417,8 @@ def classify_one(link: str, add: bool) -> dict:
                     continue
         # `key` en plus du nom affiché : c'est la clé, et elle seule, qui
         # détermine la teinte du casier — le nom, lui, peut être renommé.
+        if verdict in {"added", "already_present"}:
+            _noter_dans_casier(track, key)
         rows.append(_row(key, name, verdict))
 
     return {"track": track, "rows": rows}

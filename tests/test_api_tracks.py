@@ -5,7 +5,7 @@ import json
 import pytest
 import requests
 
-from spotify_sort import classify, service
+from spotify_sort import classify, fichiers, service
 from spotify_sort.spotify import SpotifyError
 
 TRACK_ID = "4cOdK2wGLETKBW3PvgPWqT"
@@ -349,3 +349,88 @@ def test_retrait_ne_touche_pas_le_cache_avant_ecriture(document, monkeypatch):
 def test_tolerance_de_mauvais_type_donne_400(client, headers):
     response = client.put("/api/v1/settings", headers=headers, json={"tolerance": []})
     assert response.status_code == 400
+
+
+def classer_avec_ajout(client, headers):
+    return client.post(
+        "/api/v1/tracks/classify",
+        headers=headers,
+        json={"link": LIEN, "add": True},
+    )
+
+
+@pytest.fixture
+def fichiers_propres():
+    yield
+    service.LIKED.unlink(missing_ok=True)
+    service.PLAYLISTS.unlink(missing_ok=True)
+
+
+def test_un_titre_range_compte_tout_de_suite_dans_les_likes(
+    client, headers, fake_spotify, sans_claude, fichiers_propres
+):
+    fichiers.ecrire_json(service.LIKED, [{"id": "ancien", "title": "Ancien"}])
+    assert classer_avec_ajout(client, headers).status_code == 200
+    likes = service.load(service.LIKED)
+    assert [t["id"] for t in likes] == [TRACK_ID, "ancien"]
+    assert service.status()["liked_count"] == 2
+
+
+def test_le_titre_n_est_pas_compte_deux_fois(
+    client, headers, fake_spotify, sans_claude, fichiers_propres
+):
+    fichiers.ecrire_json(service.LIKED, [{"id": TRACK_ID}])
+    classer_avec_ajout(client, headers)
+    assert service.status()["liked_count"] == 1
+
+
+def test_sans_recuperation_prealable_rien_n_est_cree(
+    client, headers, fake_spotify, sans_claude, fichiers_propres
+):
+    """Un fichier d'un seul titre passerait pour toute la bibliothèque."""
+    service.LIKED.unlink(missing_ok=True)
+    classer_avec_ajout(client, headers)
+    assert not service.LIKED.exists()
+
+
+def test_simple_classement_ne_touche_pas_aux_likes(
+    client, headers, fake_spotify, sans_claude, fichiers_propres
+):
+    fichiers.ecrire_json(service.LIKED, [{"id": "ancien"}])
+    client.post(
+        "/api/v1/tracks/classify", headers=headers, json={"link": LIEN}
+    )
+    assert service.status()["liked_count"] == 1
+
+
+def test_un_titre_range_apparait_dans_son_casier(
+    client, headers, fake_spotify, sans_claude, fichiers_propres
+):
+    fake_spotify.playlists = {"Chill": "pl-chill"}
+    fichiers.ecrire_json(
+        service.PLAYLISTS,
+        {"track_count": 0, "tracks": {}, "playlists": [{"key": "chill", "name": "Chill", "track_ids": []}]},
+    )
+    classer_avec_ajout(client, headers)
+    document = service.load(service.PLAYLISTS)
+    assert document["playlists"][0]["track_ids"] == [TRACK_ID]
+    assert document["tracks"][TRACK_ID]["title"] == "Titre de test"
+    assert document["track_count"] == 1
+
+
+def test_un_titre_deja_dans_son_casier_n_est_pas_double(
+    client, headers, fake_spotify, sans_claude, fichiers_propres
+):
+    fake_spotify.playlists = {"Chill": "pl-chill"}
+    fichiers.ecrire_json(
+        service.PLAYLISTS,
+        {
+            "track_count": 1,
+            "tracks": {TRACK_ID: {"title": "Titre de test"}},
+            "playlists": [{"key": "chill", "name": "Chill", "track_ids": [TRACK_ID]}],
+        },
+    )
+    classer_avec_ajout(client, headers)
+    document = service.load(service.PLAYLISTS)
+    assert document["playlists"][0]["track_ids"] == [TRACK_ID]
+    assert document["track_count"] == 1
