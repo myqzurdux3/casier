@@ -247,11 +247,11 @@ def _redirect_uri() -> str:
 
 def _start(name: str, fn, *args, **kwargs):
     """Démarre un job, ou renvoie celui déjà en cours (un seul à la fois)."""
-    busy = jobs.running()
-    if busy:
-        flash(_t("erreur.job_busy", name=busy.name), "warn")
-        return redirect(url_for("job_page", job_id=busy.id))
-    job = jobs.start(name, fn, *args, **kwargs)
+    try:
+        job = jobs.start(name, fn, *args, **kwargs)
+    except jobs.Busy as exc:
+        flash(_t("erreur.job_busy", name=exc.job.name), "warn")
+        job = exc.job
     return redirect(url_for("job_page", job_id=job.id))
 
 

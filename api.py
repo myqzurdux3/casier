@@ -179,15 +179,6 @@ def start_job(action):
             409,
         )
 
-    busy = jobs.running()
-    if busy:
-        raise ApiError(
-            "job_busy",
-            i18n.t("erreur.job_busy", _lang(), name=busy.name),
-            409,
-            job_id=busy.id,
-        )
-
     body = _body()
     limit = body.get("limit")
     if limit is not None and (not isinstance(limit, int) or limit <= 0):
@@ -206,7 +197,15 @@ def start_job(action):
         {"limit": limit, "only": keys or None, "public": None if public is None else bool(public)},
         _lang(),
     )
-    job = jobs.start(name, fn, *args)
+    try:
+        job = jobs.start(name, fn, *args)
+    except jobs.Busy as exc:
+        raise ApiError(
+            "job_busy",
+            i18n.t("erreur.job_busy", _lang(), name=exc.job.name),
+            409,
+            job_id=exc.job.id,
+        ) from exc
     return jsonify({"job_id": job.id, "name": job.name}), 202
 
 
