@@ -249,6 +249,10 @@ def _verifier_categories(categories) -> None:
                 raise ValueError(f"Nom invalide : {key}")
 
 
+# Un tuple, pas un ensemble : `in` n'y hache pas la valeur, qui peut être une liste.
+TOLERANCES = ("large", "stricte")
+
+
 def validate_settings(data) -> None:
     """Lève ValueError si `data` n'a pas la forme attendue.
 
@@ -258,7 +262,7 @@ def validate_settings(data) -> None:
     """
     if not isinstance(data, dict):
         raise ValueError("Les réglages doivent former un objet.")
-    if "tolerance" in data and data["tolerance"] not in {"large", "stricte"}:
+    if "tolerance" in data and data["tolerance"] not in TOLERANCES:
         raise ValueError("`tolerance` vaut « large » ou « stricte ».")
     if "playlist_public" in data and not isinstance(data["playlist_public"], bool):
         raise ValueError("`playlist_public` doit être un booléen.")
@@ -278,7 +282,7 @@ def apply_settings(data: dict) -> None:
     """Applique des overrides en mémoire. Les clés absentes gardent leur défaut."""
     global TOLERANCE, PLAYLIST_PUBLIC, PLAYLIST_PREFIX, REFERENCE_PLAYLISTS, LLM_CATEGORIES
 
-    if data.get("tolerance") in {"large", "stricte"}:
+    if data.get("tolerance") in TOLERANCES:
         TOLERANCE = data["tolerance"]
     if isinstance(data.get("playlist_public"), bool):
         PLAYLIST_PUBLIC = data["playlist_public"]
@@ -314,7 +318,7 @@ def load_settings() -> None:
             data = json.loads(SETTINGS_PATH.read_text())
             validate_settings(data)
             apply_settings(data)
-        except (ValueError, OSError) as exc:
+        except (ValueError, TypeError, OSError) as exc:
             print(f"settings.json ignoré ({exc}) — défauts du code utilisés.")
 
 

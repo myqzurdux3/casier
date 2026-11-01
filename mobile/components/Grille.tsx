@@ -22,12 +22,18 @@ export function Grille({
   casiers,
   entete,
   pied,
+  vide,
+  chargement = false,
   surOuvrir,
   surRafraichir,
 }: {
   casiers: CasierPochette[];
   entete?: ReactElement;
   pied?: ReactElement;
+  /** Affiché à la place des pochettes quand il n'y en a aucune. */
+  vide?: ReactElement;
+  /** Vrai pendant un chargement, pour l'indicateur de rafraîchissement. */
+  chargement?: boolean;
   surOuvrir: (key: string) => void;
   surRafraichir?: () => void;
 }) {
@@ -56,9 +62,14 @@ export function Grille({
       ItemSeparatorComponent={() => <View style={{ height: ECART }} />}
       ListHeaderComponent={entete}
       ListFooterComponent={pied}
+      ListEmptyComponent={vide}
       refreshControl={
         surRafraichir ? (
-          <RefreshControl refreshing={false} onRefresh={surRafraichir} tintColor={colors.text} />
+          <RefreshControl
+            refreshing={chargement}
+            onRefresh={surRafraichir}
+            tintColor={colors.text}
+          />
         ) : undefined
       }
       renderItem={({ item }) => (

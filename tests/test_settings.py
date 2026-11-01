@@ -71,3 +71,16 @@ def test_panel_refuse_une_tolerance_invalide(client):
     reponse = client.post("/settings", data={"csrf": csrf, "tolerance": "moyenne"})
     assert reponse.status_code == 400
     assert not config.SETTINGS_PATH.exists()
+
+
+@pytest.mark.parametrize("tolerance", [[], {}, 1, None, True])
+def test_tolerance_de_mauvais_type_refusee_sans_planter(tolerance):
+    with pytest.raises(ValueError):
+        config.validate_settings({"tolerance": tolerance})
+
+
+@pytest.mark.parametrize("tolerance", [[], {}])
+def test_fichier_avec_tolerance_de_mauvais_type_ignore(tolerance):
+    config.SETTINGS_PATH.write_text(json.dumps({"tolerance": tolerance}))
+    config.load_settings()
+    assert config.TOLERANCE in {"large", "stricte"}

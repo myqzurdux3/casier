@@ -344,3 +344,8 @@ def test_retrait_ne_touche_pas_le_cache_avant_ecriture(document, monkeypatch):
     monkeypatch.setattr(service.fichiers, "ecrire_json", lambda *a, **k: None)
     service.remove_from_result("chill", "aaa")
     assert avant["playlists"][0]["track_ids"] == ["aaa", "bbb"]
+
+
+def test_tolerance_de_mauvais_type_donne_400(client, headers):
+    response = client.put("/api/v1/settings", headers=headers, json={"tolerance": []})
+    assert response.status_code == 400

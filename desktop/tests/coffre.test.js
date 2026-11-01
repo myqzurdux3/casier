@@ -86,3 +86,11 @@ test('un fichier de réglages corrompu ne plante pas', () => {
   const coffre = creerCoffre({ dossier: chemin, safeStorage: chiffre, plateforme: 'linux' });
   assert.strictEqual(coffre.lire('casier_language'), null);
 });
+
+test('une adresse non https est refusée à l écriture', () => {
+  const coffre = creerCoffre({ dossier: dossier(), safeStorage: chiffre, plateforme: 'linux' });
+  assert.throws(() => coffre.ecrire('spotify_sort_base_url', 'file:///tmp/x'), /https/);
+  assert.throws(() => coffre.ecrire('spotify_sort_base_url', 'http://h.example'), /https/);
+  coffre.ecrire('spotify_sort_base_url', 'https://h.example:8000');
+  assert.strictEqual(coffre.lire('spotify_sort_base_url'), 'https://h.example:8000');
+});

@@ -12,7 +12,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const { creerCoffre } = require('./coffre');
-const { HOTE_APP, creerPont, estDeLApp } = require('./pont');
+const { HOTE_APP, creerPont, estDeLApp, panelAutorise } = require('./pont');
 
 const CLE_ADRESSE = 'spotify_sort_base_url';
 const CSP = [
@@ -99,8 +99,7 @@ function brancherPont() {
   ipcMain.handle(
     'casier:panel',
     garde(async (url) => {
-      // Le lien lui-même reste dans l'adresse du serveur : rien d'autre ne sort.
-      if (new URL(url).origin !== new URL(adresse()).origin) throw new Error('Adresse refusée.');
+      if (!panelAutorise(url, adresse())) throw new Error('Adresse refusée.');
       await shell.openExternal(url);
     })
   );

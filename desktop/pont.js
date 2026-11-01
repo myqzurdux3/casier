@@ -27,6 +27,16 @@ function estDeLApp(adresse) {
   }
 }
 
+/** Le panel s'ouvre dans le navigateur, seulement sur l'adresse du serveur. */
+function panelAutorise(adresse, adresseServeur) {
+  try {
+    const url = new URL(adresse);
+    return url.protocol === 'https:' && url.origin === new URL(adresseServeur).origin;
+  } catch {
+    return false;
+  }
+}
+
 /** Refuse tout ce qui n'est pas un appel à l'API de l'adresse enregistrée. */
 function verifierRequete(req, baseUrl) {
   if (!req || typeof req.url !== 'string') throw new Error('Requête invalide.');
@@ -80,4 +90,4 @@ function creerPont({ ca, hote, adresse }) {
   };
 }
 
-module.exports = { HOTE_APP, creerPont, estDeLApp, verifierRequete };
+module.exports = { HOTE_APP, creerPont, estDeLApp, panelAutorise, verifierRequete };

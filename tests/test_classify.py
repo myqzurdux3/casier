@@ -78,7 +78,7 @@ def test_tri_echoue_laisse_le_classement_precedent(claude, monkeypatch):
 
     claude(repondre)
     fichiers.ecrire_json(service.LIKED, [titre(i) for i in range(50)])
-    fichiers.ecrire_json(service.PLAYLISTS, {"version": 1, "marqueur": True})
+    fichiers.ecrire_json(service.PLAYLISTS, {"version": 1, "playlists": [], "marqueur": True})
     with pytest.raises(classify.ClassificationError):
         service.task_sort()
     conserve = service.load(service.PLAYLISTS)

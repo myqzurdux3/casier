@@ -20,20 +20,16 @@ if (stockage.transportPlateforme) api.configure({ transport: stockage.transportP
 
 export interface Session {
   baseUrl: string;
-  token: string;
+  token: string | null;
 }
 
-async function lire(): Promise<Session | null> {
+async function lire(): Promise<Session> {
   const [token, storedUrl] = await Promise.all([
     stockage.lire(TOKEN_KEY),
     stockage.lire(URL_KEY),
   ]);
   const baseUrl = storedUrl ?? defaultBaseUrl;
-  if (!token) {
-    api.configure({ baseUrl });
-    return null;
-  }
-  api.configure({ baseUrl, token });
+  api.configure(token ? { baseUrl, token } : { baseUrl });
   return { baseUrl, token };
 }
 
@@ -42,7 +38,8 @@ async function lire(): Promise<Session | null> {
 const premiereLecture = lire();
 api.configure({ preparation: premiereLecture });
 
-export function load(): Promise<Session | null> {
+/** L'adresse revient même sans jeton : elle préremplit la connexion. */
+export function load(): Promise<Session> {
   return premiereLecture;
 }
 

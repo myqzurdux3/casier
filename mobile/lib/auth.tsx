@@ -47,8 +47,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .load()
       .then((restored) => {
         if (!alive) return;
-        setSignedIn(Boolean(restored));
-        if (restored) setBaseUrl(restored.baseUrl);
+        setSignedIn(Boolean(restored.token));
+        setBaseUrl(restored.baseUrl);
       })
       .catch(() => alive && setSignedIn(false))
       .finally(() => alive && setReady(true));

@@ -57,20 +57,63 @@ def _signature(path: Path) -> tuple[int, int, int] | None:
     return (infos.st_mtime_ns, infos.st_size, infos.st_ino)
 
 
+def _playlists_valides(document) -> bool:
+    return (
+        isinstance(document, dict)
+        and isinstance(document.get("track_count", 0), int)
+        and isinstance(document.get("tracks", {}), dict)
+        and isinstance(document.get("playlists"), list)
+        and all(
+            isinstance(p, dict)
+            and isinstance(p.get("key"), str)
+            and isinstance(p.get("name"), str)
+            and isinstance(p.get("track_ids"), list)
+            for p in document["playlists"]
+        )
+    )
+
+
+def _likes_valides(titres) -> bool:
+    return isinstance(titres, list) and all(isinstance(t, dict) for t in titres)
+
+
+def _references_valides(references) -> bool:
+    return isinstance(references, dict) and all(
+        isinstance(titres, list) for titres in references.values()
+    )
+
+
+_FORMES = {
+    PLAYLISTS.name: _playlists_valides,
+    LIKED.name: _likes_valides,
+    REFERENCES.name: _references_valides,
+}
+
+
+def _lire(path: Path):
+    """Contenu de `path`, ou None s'il est absent, illisible ou mal formé."""
+    contenu = fichiers.lire_json(path)
+    forme = _FORMES.get(path.name)
+    return None if contenu is None or (forme and not forme(contenu)) else contenu
+
+
 def load(path: Path):
     """Lit un fichier JSON, sans le relire s'il n'a pas changé.
+
+    Un fichier de mauvaise forme vaut un fichier absent : l'écran reste utilisable
+    et un nouveau tri le remplace.
 
     Le résultat est partagé entre les appels : le modifier fausserait les
     lectures suivantes. Qui veut le changer travaille sur une copie.
     """
     signature = _signature(path)
     if signature is None:
-        return fichiers.lire_json(path)
+        return _lire(path)
     with _CACHE_LOCK:
         connu = _CACHE.get(path)
     if connu and connu[0] == signature:
         return connu[1]
-    contenu = fichiers.lire_json(path)
+    contenu = _lire(path)
     if contenu is not None:
         with _CACHE_LOCK:
             _CACHE[path] = (signature, contenu)

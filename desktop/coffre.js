@@ -10,7 +10,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CLE_JETON = 'spotify_sort_token';
-const CLES_CLAIRES = new Set(['spotify_sort_base_url', 'casier_language']);
+const CLE_ADRESSE = 'spotify_sort_base_url';
+const CLES_CLAIRES = new Set([CLE_ADRESSE, 'casier_language']);
 
 /** `basic_text` : Electron « chiffre » avec une clé écrite dans son code. */
 function chiffrementFiable(safeStorage, plateforme = process.platform) {
@@ -66,6 +67,9 @@ function creerCoffre({ dossier, safeStorage, plateforme }) {
     ecrire(cle, valeur) {
       verifierCle(cle);
       if (typeof valeur !== 'string') throw new Error('Valeur invalide.');
+      if (cle === CLE_ADRESSE && !valeur.startsWith('https://')) {
+        throw new Error('Le serveur doit être en https.');
+      }
       if (cle === CLE_JETON) {
         jetonEnMemoire = valeur;
         if (chiffrementFiable(safeStorage, plateforme)) {

@@ -1,7 +1,7 @@
 /** Connexion : adresse du serveur et mot de passe, échangés contre un jeton. */
 
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ErrorBanner } from '@/components/Feedback';
@@ -20,6 +20,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+
+  // L'écran peut s'ouvrir avant la fin de la relecture de la session.
+  useEffect(() => setBaseUrl(known), [known]);
 
   async function submit() {
     setBusy(true);

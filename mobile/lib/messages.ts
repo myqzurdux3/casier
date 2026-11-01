@@ -139,6 +139,10 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
     fr: "Aucun classement enregistré. Lance un tri depuis l'accueil.",
     en: 'No sort saved yet. Run one from Home.',
   },
+  'tri.aucun_casier': {
+    fr: "Aucun casier pour l'instant. Lance un tri depuis l'accueil pour les remplir.",
+    en: 'No crates yet. Start a sort from the home screen to fill them.',
+  },
   'tri.casier_vide': {
     fr: 'Ce casier est vide.',
     en: 'This crate is empty.',

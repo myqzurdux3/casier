@@ -40,12 +40,14 @@ export default function CasiersScreen() {
       casiers={casiers}
       surOuvrir={ouvrir}
       surRafraichir={rafraichir}
+      chargement={chargement}
+      vide={resume ? <Empty>{t('tri.aucun_casier')}</Empty> : undefined}
       entete={
         <View>
           <ErrorBanner error={erreur} onRetry={rafraichir} />
           {resume === null ? (
             <Empty>{t('tri.vide')}</Empty>
-          ) : resume ? (
+          ) : resume?.playlists.length ? (
             <View style={[styles.card, { borderTopWidth: 0 }]}>
               <Text style={[styles.mono, { color: styles.muted.color }]}>
                 {t('tri.comptes', {

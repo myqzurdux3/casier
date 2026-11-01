@@ -95,7 +95,7 @@ function Segments<T extends string>({
 export default function SettingsScreen() {
   const { t, pref, setPref } = useI18n();
   const { demander } = useConfirmation();
-  const { donnee: settings, erreur, rafraichir: refresh } = useDonnee('reglages', api.getSettings);
+  const { donnee: settings, erreur, chargement, rafraichir: refresh } = useDonnee('reglages', api.getSettings);
   const [erreurEcriture, setErreurEcriture] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -148,7 +148,7 @@ export default function SettingsScreen() {
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={false} onRefresh={refresh} tintColor={colors.text} />
+        <RefreshControl refreshing={chargement} onRefresh={refresh} tintColor={colors.text} />
       }
     >
       <ErrorBanner error={error} onRetry={refresh} />

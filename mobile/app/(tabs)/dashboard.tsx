@@ -235,6 +235,8 @@ export default function DashboardScreen() {
       casiers={casiers}
       entete={entete}
       pied={pied}
+      vide={status ? <Empty>{t('tri.aucun_casier')}</Empty> : undefined}
+      chargement={etat.chargement || resume.chargement}
       surOuvrir={ouvrir}
       surRafraichir={refresh}
     />

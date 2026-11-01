@@ -294,7 +294,7 @@ def put_settings():
         raise ApiError("bad_request", i18n.t("erreur.reglages_vides", _lang()), 400)
 
     tolerance = body.get("tolerance")
-    if tolerance is not None and tolerance not in {"large", "stricte"}:
+    if tolerance is not None and tolerance not in config.TOLERANCES:
         raise ApiError("bad_request", i18n.t("erreur.tolerance_invalide", _lang()), 400)
 
     try:
