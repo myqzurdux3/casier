@@ -87,10 +87,11 @@ def cmd_doctor(_args) -> None:
             "  1. Dashboard Spotify → ton app → User Management : ton compte y est-il ?\n"
             "  2. Peux-tu créer une playlist à la main sur open.spotify.com ?\n"
             "  3. Reproduis hors de l'outil :\n\n"
-            f"     curl -i -X POST 'https://api.spotify.com/v1/me/playlists' \\\n"
-            f"       -H 'Authorization: Bearer {spotify._token}' \\\n"
-            f"       -H 'Content-Type: application/json' \\\n"
-            f"       -d '{{\"name\":\"test curl\"}}'\n"
+            "     curl -i -X POST 'https://api.spotify.com/v1/me/playlists' \\\n"
+            "       -H \"Authorization: Bearer $TOKEN\" \\\n"
+            "       -H 'Content-Type: application/json' \\\n"
+            "       -d '{\"name\":\"test curl\"}'\n"
+            "     (TOKEN = access_token de secrets/token.json)\n"
         )
         return
 

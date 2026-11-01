@@ -10,7 +10,6 @@ navigateur : il n'y a donc pas de CSRF à protéger ici.
 """
 
 import functools
-import secrets
 import traceback
 
 from flask import Blueprint, current_app, jsonify, request
@@ -131,7 +130,7 @@ def login():
         raise ApiError("too_many_attempts", i18n.t("erreur.too_many_attempts", _lang()), 429)
 
     given = _body().get("password", "")
-    if not isinstance(given, str) or not secrets.compare_digest(
+    if not isinstance(given, str) or not throttle.egal(
         given, current_app.config["PASSWORD"]
     ):
         throttle.record(ip)

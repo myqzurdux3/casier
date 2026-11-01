@@ -16,6 +16,7 @@ Exposition directe sur le réseau (sans proxy), LAN ou VPN de confiance :
 
 import functools
 import os
+import re
 import secrets
 import traceback
 
@@ -191,6 +192,8 @@ def _warn_about_exposure(secure: bool) -> None:
 # La limite de tentatives vit dans `throttle` : le panel et l'API partagent le
 # même compteur, sinon l'un contourne la limite de l'autre.
 
+_CHEMIN_LOCAL = re.compile(r"/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)?")
+
 _throttled = throttle.throttled
 _record_attempt = throttle.record
 
@@ -203,6 +206,16 @@ def login_required(view):
         return view(*args, **kwargs)
 
     return wrapped
+
+
+def _safe_next(target: str) -> str | None:
+    """Chemin local de retour après connexion, ou None.
+
+    `next` vient de l'URL : quiconque envoie un lien peut le choisir. Seuls
+    des chemins simples passent, ce qui écarte `//hôte` et `/\\hôte`, que les
+    navigateurs lisent comme des adresses externes.
+    """
+    return target if _CHEMIN_LOCAL.fullmatch(target) else None
 
 
 def _csrf_token() -> str:
@@ -273,9 +286,16 @@ def _register(app: Flask) -> None:
             return None
         if request.method == "POST":
             sent = request.form.get("csrf") or request.headers.get("X-CSRF-Token")
-            if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
+            if not sent or not throttle.egal(sent, session.get("csrf", "")):
                 abort(400, "Jeton CSRF invalide — recharge la page.")
         g.spotify_ready = auth.has_token()
+
+    @app.after_request
+    def _en_tetes(response):
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
 
     @app.context_processor
     def _inject():
@@ -298,13 +318,12 @@ def _register(app: Flask) -> None:
                 flash(_t("erreur.too_many_attempts"), "error")
                 return render_template("login.html"), 429
             given = request.form.get("password", "")
-            if secrets.compare_digest(given, app.config["PASSWORD"]):
+            if throttle.egal(given, app.config["PASSWORD"]):
                 session.clear()
                 session.permanent = True
                 session["auth"] = True
                 _csrf_token()
-                target = request.args.get("next", "")
-                return redirect(target if target.startswith("/") else url_for("index"))
+                return redirect(_safe_next(request.args.get("next", "")) or url_for("index"))
             _record_attempt(ip)
             flash(_t("erreur.bad_password"), "error")
         _csrf_token()  # jeton disponible dès le formulaire de connexion
