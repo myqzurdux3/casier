@@ -267,11 +267,17 @@ def classify_one(link: str, add: bool) -> dict:
             playlist_id = existing.get(name)
             if not playlist_id:
                 verdict = "playlist_missing"
-            elif track["id"] in spotify.playlist_track_ids(playlist_id):
-                verdict = "already_present"
             else:
-                spotify.add_tracks(playlist_id, [track["uri"]])
-                verdict = "added"
+                # Une playlist refusée ne doit pas priver les suivantes du titre.
+                try:
+                    if track["id"] in spotify.playlist_track_ids(playlist_id):
+                        verdict = "already_present"
+                    else:
+                        spotify.add_tracks(playlist_id, [track["uri"]])
+                        verdict = "added"
+                except SpotifyError as exc:
+                    rows.append(_row(key, name, "failed", detail=str(exc.detail or exc.status)))
+                    continue
         # `key` en plus du nom affiché : c'est la clé, et elle seule, qui
         # détermine la teinte du casier — le nom, lui, peut être renommé.
         rows.append(_row(key, name, verdict))

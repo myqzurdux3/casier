@@ -61,7 +61,7 @@ SCOPES = [
 
 # --- Claude ------------------------------------------------------------------
 
-CLAUDE_MODEL = "claude-opus-5"
+CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_EFFORT = "medium"
 BATCH_SIZE = 40          # titres envoyés par requête de classification
 MAX_CONCURRENCY = 6      # requêtes Claude en parallèle

@@ -8,12 +8,22 @@ Deux étages :
 
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import anthropic
 
 from . import config
 from .export import plural
+
+# Essais supplémentaires pour un lot en échec technique. Le SDK retente déjà les
+# coupures réseau : ceci couvre en plus les réponses incomplètes ou illisibles.
+RETENTATIVES = 2
+
+
+class Refus(RuntimeError):
+    """Claude refuse de classer ce lot. Retenter à l'identique ne sert à rien."""
+
 
 def _schema() -> dict:
     """Construit le schéma à l'appel : la taxonomie est éditable à chaud."""
@@ -206,18 +216,58 @@ def _classify_batch(
     )
 
     if response.stop_reason == "refusal":
-        raise RuntimeError("Claude a refusé la requête de classification.")
+        raise Refus("Claude a refusé la requête de classification.")
 
     text = next(b.text for b in response.content if b.type == "text")
     payload = json.loads(text)
-    return {
+    attendus = range(offset, offset + len(tracks))
+    resultat = {
         entry["i"]: [k for k in entry["playlists"] if k in config.LLM_CATEGORIES]
         for entry in payload["results"]
+        if entry["i"] in attendus
     }
+    omis = len(attendus) - len(resultat)
+    if omis:
+        raise ValueError(f"{omis} titre(s) absent(s) de la réponse de Claude.")
+    return resultat
+
+
+def _classer_lot(
+    client, tracks: list[dict], offset: int, system_prompt: str
+) -> dict[int, list[str]]:
+    """Classe un lot, en retentant les échecs et en isolant les refus.
+
+    Un refus se répète à l'identique et bloquerait tous les tris suivants : le
+    lot est coupé en deux jusqu'à isoler le titre en cause, qui ne garde que
+    ses casiers par règle. Toute autre panne remonte après les retentatives.
+    """
+    for essai in range(RETENTATIVES + 1):
+        try:
+            return _classify_batch(client, tracks, offset, system_prompt)
+        except Refus:
+            if len(tracks) == 1:
+                track = tracks[0]
+                print(
+                    f"  titre refusé par Claude : « {track['title'] or '?'} » — "
+                    f"{', '.join(track['artists']) or '?'} (casiers par règle uniquement)."
+                )
+                return {offset: []}
+            milieu = len(tracks) // 2
+            return {
+                **_classer_lot(client, tracks[:milieu], offset, system_prompt),
+                **_classer_lot(client, tracks[milieu:], offset + milieu, system_prompt),
+            }
+        except Exception as exc:
+            if essai == RETENTATIVES:
+                raise
+            print(f"  nouvel essai après une erreur : {exc}")
+            time.sleep(2**essai)
+    raise AssertionError("inatteignable")
 
 
 class ClassificationError(RuntimeError):
-    """Échec de classification — le résultat serait faux, pas seulement partiel."""
+    """Échec de classification. Rien n'est écrit : un classement partiel
+    écraserait le précédent en perdant les titres des lots échoués."""
 
 
 def _client():
@@ -258,10 +308,10 @@ def classify(
     def run(job):
         offset, batch = job
         try:
-            result = _classify_batch(client, batch, offset, system_prompt)
+            result = _classer_lot(client, batch, offset, system_prompt)
             print(f"  lot {offset // config.BATCH_SIZE + 1}/{len(batches)} ✓")
             return result
-        except Exception as exc:  # un lot raté ne doit pas tuer les autres
+        except Exception as exc:
             print(f"  lot {offset // config.BATCH_SIZE + 1} échoué : {exc}")
             failures.append(str(exc))
             return {}
@@ -269,20 +319,16 @@ def classify(
     if batches:
         # Premier lot en solo : il amorce le cache de prompt, les suivants le lisent.
         by_index.update(run(batches[0]))
-        if len(batches) > 1:
+        if len(batches) > 1 and not failures:
             with ThreadPoolExecutor(max_workers=config.MAX_CONCURRENCY) as pool:
                 for result in pool.map(run, batches[1:]):
                     by_index.update(result)
 
-    # Aucun lot abouti : le classement se réduirait aux décennies. Autant s'arrêter.
-    if batches and not by_index:
-        raise ClassificationError(
-            f"Tous les lots ont échoué ({len(failures)}/{len(batches)}). "
-            f"Première erreur :\n  {failures[0] if failures else 'inconnue'}"
-        )
     if failures:
-        print(f"  {len(failures)}/{len(batches)} lots échoués — titres concernés "
-              f"classés par décennie uniquement.")
+        raise ClassificationError(
+            f"{len(failures)}/{len(batches)} lots en échec, classement précédent "
+            f"conservé. Première erreur :\n  {failures[0]}"
+        )
 
     assignments: dict[str, list[str]] = {}
     for index, track in enumerate(tracks):

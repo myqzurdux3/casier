@@ -1,5 +1,5 @@
 requests>=2.32
-anthropic>=0.69
+anthropic>=0.120,<1
 flask>=3.0
 gunicorn>=22.0
 pytest>=8.0
