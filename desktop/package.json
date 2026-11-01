@@ -1,0 +1,20 @@
+{
+  "name": "casier",
+  "productName": "Casier",
+  "version": "0.5.0",
+  "description": "Casier pour ordinateur",
+  "author": "Casier",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "preparer": "node tools/preparer.js",
+    "start": "npm run preparer && electron .",
+    "test": "node --test 'tests/**/*.test.js'",
+    "paquet": "npm run preparer && electron-builder --linux deb --x64"
+  },
+  "devDependencies": {
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0"
+  }
+}
