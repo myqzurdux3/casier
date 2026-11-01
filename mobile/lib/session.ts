@@ -1,21 +1,22 @@
 /**
  * Session persistée : adresse du serveur et jeton porteur.
  *
- * Le jeton va dans SecureStore, adossé au keystore matériel Android, et non
- * dans AsyncStorage qui est un simple fichier lisible sur un appareil rooté.
+ * Le jeton va dans le stockage sécurisé de la plateforme, voir `stockage.ts`.
  * L'adresse du serveur n'est pas un secret et reste à côté par commodité.
  */
 
 import Constants from 'expo-constants';
-import * as SecureStore from 'expo-secure-store';
 
 import * as api from './api';
+import * as stockage from './stockage';
 
 const TOKEN_KEY = 'spotify_sort_token';
 const URL_KEY = 'spotify_sort_base_url';
 
 export const defaultBaseUrl: string =
   (Constants.expoConfig?.extra?.defaultBaseUrl as string) ?? '';
+
+if (stockage.transportPlateforme) api.configure({ transport: stockage.transportPlateforme });
 
 export interface Session {
   baseUrl: string;
@@ -24,8 +25,8 @@ export interface Session {
 
 export async function load(): Promise<Session | null> {
   const [token, storedUrl] = await Promise.all([
-    SecureStore.getItemAsync(TOKEN_KEY),
-    SecureStore.getItemAsync(URL_KEY),
+    stockage.lire(TOKEN_KEY),
+    stockage.lire(URL_KEY),
   ]);
   const baseUrl = storedUrl ?? defaultBaseUrl;
   if (!token) {
@@ -38,8 +39,8 @@ export async function load(): Promise<Session | null> {
 
 export async function save(baseUrl: string, token: string): Promise<void> {
   await Promise.all([
-    SecureStore.setItemAsync(TOKEN_KEY, token),
-    SecureStore.setItemAsync(URL_KEY, baseUrl),
+    stockage.ecrire(TOKEN_KEY, token),
+    stockage.ecrire(URL_KEY, baseUrl),
   ]);
   api.configure({ baseUrl, token });
 }
@@ -47,6 +48,6 @@ export async function save(baseUrl: string, token: string): Promise<void> {
 export async function clear(): Promise<void> {
   // L'adresse du serveur survit à la déconnexion : la ressaisir à chaque fois
   // serait pénible, et elle n'est pas secrète.
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  await stockage.effacer(TOKEN_KEY);
   api.configure({ token: '' });
 }

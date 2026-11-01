@@ -239,4 +239,36 @@ describe('client API', () => {
     await api.getResultSummary();
     assert.strictEqual(vue, '/api/v1/result/summary');
   });
+
+  test('un transport injecté reçoit méthode, URL et corps', async () => {
+    const recus = [];
+    api.configure({
+      token: 'jeton',
+      transport: async (req) => {
+        recus.push(req);
+        return { status: 200, text: JSON.stringify({ liked_count: 7 }), etag: null };
+      },
+    });
+    const statut = await api.startJob('sort', { limit: 3 });
+    api.configure({ transport: null });
+
+    assert.deepStrictEqual(statut, { liked_count: 7 });
+    assert.strictEqual(recus[0].method, 'POST');
+    assert.strictEqual(recus[0].url, `${baseUrl}/api/v1/jobs/sort`);
+    assert.strictEqual(recus[0].body, JSON.stringify({ limit: 3 }));
+    assert.strictEqual(recus[0].headers.Authorization, 'Bearer jeton');
+  });
+
+  test('un transport qui échoue donne une erreur réseau classée', async () => {
+    api.configure({
+      transport: async () => {
+        throw new Error('Trust anchor for certification path not found');
+      },
+    });
+    await assert.rejects(api.getStatus(), (error) => {
+      assert.strictEqual(error.code, 'certificate');
+      return true;
+    });
+    api.configure({ transport: null });
+  });
 });

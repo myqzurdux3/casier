@@ -7,10 +7,10 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
 
 import * as api from './api';
 import { detectLang, translate, type Lang, type LangPref } from './messages';
+import * as stockage from './stockage';
 
 export { detectLang, translate, MESSAGES } from './messages';
 export type { Lang, LangPref } from './messages';
@@ -33,7 +33,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let vivant = true;
-    SecureStore.getItemAsync(PREF_KEY)
+    stockage
+      .lire(PREF_KEY)
       .then((stocke) => {
         if (vivant && (stocke === 'fr' || stocke === 'en' || stocke === 'auto')) {
           setPrefState(stocke);
@@ -55,7 +56,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const setPref = useCallback((suivant: LangPref) => {
     setPrefState(suivant);
-    void SecureStore.setItemAsync(PREF_KEY, suivant).catch(() => undefined);
+    void stockage.ecrire(PREF_KEY, suivant).catch(() => undefined);
   }, []);
 
   const t = useCallback<Traduire>((cle, params) => translate(cle, lang, params), [lang]);

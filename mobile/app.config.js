@@ -49,6 +49,7 @@ module.exports = {
       // Ne fait rien tant que SPOTIFY_SORT_KEYSTORE n'est pas défini.
       './plugins/withReleaseSigning',
     ],
+    web: { bundler: 'metro', output: 'single', favicon: './assets/icon.png' },
     extra: {
       defaultBaseUrl: `https://${HOST}:${PORT}`,
       pinnedHost: HOST,

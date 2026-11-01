@@ -19,6 +19,7 @@ node_modules/
 mobile/android/
 mobile/ios/
 mobile/dist/
+mobile/dist-web/
 # Autorité propre à chaque déploiement, copiée depuis secrets/.
 mobile/assets/ca.crt
 # Clé de signature de l'APK — à sauvegarder hors dépôt.

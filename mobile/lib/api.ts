@@ -135,6 +135,39 @@ export interface Settings {
   categories: Record<string, Record<string, { name: string; description: string }>>;
 }
 
+/** Une requête telle que la voit la plateforme. Android passe par `fetch` ;
+ *  l'app de bureau par le processus principal, qui épingle l'autorité. */
+export interface RequeteTransport {
+  method: string;
+  url: string;
+  headers: Record<string, string>;
+  body?: string;
+  timeoutMs: number;
+}
+
+export type Transport = (requete: RequeteTransport) => Promise<{
+  status: number;
+  text: string;
+  etag: string | null;
+}>;
+
+async function transportFetch(requete: RequeteTransport) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), requete.timeoutMs);
+  try {
+    const response = await fetch(requete.url, {
+      method: requete.method,
+      headers: requete.headers,
+      body: requete.body,
+      signal: controller.signal,
+    });
+    const etag = response.headers.get('ETag');
+    return { status: response.status, text: await response.text(), etag };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const TIMEOUT_MS = 30_000;
 // Le classement d'un titre appelle Claude : bien plus lent que le reste.
 const SLOW_TIMEOUT_MS = 180_000;
@@ -146,6 +179,7 @@ let token = '';
 // sous forme de clés et sont traduits sur place.
 let language = 'fr';
 let onUnauthorized: (() => void) | null = null;
+let transport: Transport = transportFetch;
 // Dernier résultat reçu : le serveur répond 304 tant qu'il n'a pas changé.
 let resultat: { etag: string; document: ResultDocument } | null = null;
 
@@ -154,6 +188,8 @@ export function configure(options: {
   token?: string;
   language?: string;
   onUnauthorized?: () => void;
+  /** `null` revient au transport par défaut. */
+  transport?: Transport | null;
 }) {
   if (options.baseUrl !== undefined) baseUrl = options.baseUrl.replace(/\/+$/, '');
   if (options.token !== undefined) {
@@ -163,6 +199,7 @@ export function configure(options: {
   }
   if (options.language !== undefined) language = options.language;
   if (options.onUnauthorized !== undefined) onUnauthorized = options.onUnauthorized;
+  if (options.transport !== undefined) transport = options.transport ?? transportFetch;
 }
 
 export function currentBaseUrl(): string {
@@ -226,17 +263,12 @@ async function request<T>(
     );
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    options.slow ? SLOW_TIMEOUT_MS : TIMEOUT_MS
-  );
-
-  let response: Response;
+  let response: Awaited<ReturnType<Transport>>;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await transport({
       method,
-      signal: controller.signal,
+      url: `${baseUrl}${path}`,
+      timeoutMs: options.slow ? SLOW_TIMEOUT_MS : TIMEOUT_MS,
       headers: {
         'Accept-Language': language,
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -247,14 +279,12 @@ async function request<T>(
     });
   } catch (error) {
     throw networkError(error);
-  } finally {
-    clearTimeout(timer);
   }
 
-  options.onEtag?.(response.headers.get('ETag'));
+  options.onEtag?.(response.etag);
   if (response.status === 304) return null as T;
 
-  const raw = await response.text();
+  const raw = response.text;
   let payload: any = null;
   if (raw) {
     try {
@@ -273,7 +303,7 @@ async function request<T>(
     }
   }
 
-  if (!response.ok) {
+  if (response.status < 200 || response.status >= 300) {
     const error = payload?.error ?? {};
     const code: ErrorCode = error.code ?? 'internal';
     if (code === 'bad_token') {
