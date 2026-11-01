@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Casier{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 {% if session.get('auth') %}
 <nav>
-  <a class="brand" href="{{ url_for('index') }}">Casier</a>
+  <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="24" height="24">Casier</a>
   <a href="{{ url_for('index') }}">{{ t('panel.tableau_de_bord') }}</a>
   <a href="{{ url_for('result') }}">{{ t('panel.resultat') }}</a>
   <a href="{{ url_for('track_page') }}">{{ t('panel.titre_unite') }}</a>

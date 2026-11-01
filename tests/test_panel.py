@@ -139,3 +139,26 @@ def test_la_navigation_suit_la_langue(connecte):
     for langue in ("fr", "en"):
         html = connecte.get("/track", headers={"Accept-Language": langue}).get_data(as_text=True)
         assert i18n.MESSAGES["panel.tableau_de_bord"][langue] in html
+
+
+def test_page_resultat_un_seul_formulaire_de_retrait(connecte, monkeypatch):
+    """Un formulaire par titre gonflait la page de plusieurs mégaoctets."""
+    document = {
+        "track_count": 2,
+        "playlists": [{"key": "chill", "name": "Chill", "track_ids": ["aaa", "bbb"]}],
+        "tracks": {"aaa": {"title": "A", "artists": ["X"], "release_date": "2020"}},
+    }
+    import webapp
+
+    monkeypatch.setattr(webapp, "_load", lambda path: document)
+
+    page = connecte.get("/result").get_data(as_text=True)
+    assert 'id="rm-' not in page
+    assert page.count('action="/result/remove"') == 1
+    assert 'data-playlist="chill"' in page and 'data-track="aaa"' in page
+
+
+def test_le_panel_affiche_le_logo(connecte):
+    page = connecte.get("/").get_data(as_text=True)
+    assert "logo.svg" in page
+    assert "favicon.png" in page
