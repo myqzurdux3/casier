@@ -14,7 +14,7 @@ const TOKEN_KEY = 'spotify_sort_token';
 const URL_KEY = 'spotify_sort_base_url';
 
 export const defaultBaseUrl: string =
-  (Constants.expoConfig?.extra?.defaultBaseUrl as string) ?? '';
+  stockage.adresseFixe ?? (Constants.expoConfig?.extra?.defaultBaseUrl as string) ?? '';
 
 if (stockage.transportPlateforme) api.configure({ transport: stockage.transportPlateforme });
 
@@ -28,7 +28,7 @@ async function lire(): Promise<Session> {
     stockage.lire(TOKEN_KEY),
     stockage.lire(URL_KEY),
   ]);
-  const baseUrl = storedUrl ?? defaultBaseUrl;
+  const baseUrl = stockage.adresseFixe ?? storedUrl ?? defaultBaseUrl;
   api.configure(token ? { baseUrl, token } : { baseUrl });
   return { baseUrl, token };
 }

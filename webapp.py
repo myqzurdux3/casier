@@ -1,5 +1,7 @@
-"""Interface web de spotify-sort — mono-utilisateur, destinée à être exposée
-derrière un reverse proxy HTTPS.
+"""Serveur de Casier : l'API, le retour OAuth de Spotify et l'interface web.
+
+L'interface est l'app mobile exportée pour le web (voir deploy/README.md). Elle
+parle à l'API comme le téléphone : aucune session par cookie côté serveur.
 
 Lancement :
     export WEB_PASSWORD='...'            # obligatoire
@@ -14,30 +16,17 @@ Exposition directe sur le réseau (sans proxy), LAN ou VPN de confiance :
     gunicorn -w 1 -b 0.0.0.0:8000 webapp:app
 """
 
-import functools
 import os
-import re
-import secrets
 import traceback
+from html import escape
+from pathlib import Path
 
-from flask import (
-    Flask,
-    abort,
-    flash,
-    g,
-    jsonify,
-    redirect,
-    render_template,
-    request,
-    session,
-    url_for,
-)
+from flask import Flask, abort, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import safe_join
 
-import spotify_sort
-from spotify_sort import auth, colors, config, fichiers, i18n, jobs, service, throttle
-from spotify_sort.service import LIKED, PLAYLISTS, REFERENCES
+from spotify_sort import auth, config, i18n, jobs, service
 
 # Le serveur n'a pas de navigateur : la CLI ne doit pas tenter d'en ouvrir un.
 os.environ.setdefault("SPOTIFY_SORT_HEADLESS", "1")
@@ -47,21 +36,8 @@ config.HEADLESS = True
 # --- Fabrique ---------------------------------------------------------------
 
 
-def _secret_key() -> bytes:
-    """Clé de session stable entre redémarrages, sinon tout le monde est déconnecté."""
-    env = os.environ.get("FLASK_SECRET_KEY")
-    if env:
-        return env.encode()
-    path = config.secret_file("secret")
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.parent.chmod(0o700)
-        fichiers.ecrire_texte(path, secrets.token_hex(32), mode=0o600)
-    return path.read_text().strip().encode()
-
-
 def create_app() -> Flask:
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=None)
     jobs.install()
 
     password = os.environ.get("WEB_PASSWORD", "")
@@ -77,16 +53,10 @@ def create_app() -> Flask:
         )
     app.config["PASSWORD"] = password
 
-    app.secret_key = _secret_key()
     # ALLOW_INSECURE=1 uniquement pour un test local en HTTP.
     secure = os.environ.get("ALLOW_INSECURE") != "1"
-    app.config.update(
-        SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=secure,
-        PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 14,
-        MAX_CONTENT_LENGTH=1024 * 1024,
-    )
+    app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+    app.config["WEB_DIR"] = Path(os.environ.get("SPOTIFY_SORT_WEB", Path(__file__).parent / "web"))
     # Derrière un reverse proxy : respecter X-Forwarded-Proto pour générer des
     # URL https (sinon le redirect_uri OAuth serait en http et Spotify refuse).
     #
@@ -95,37 +65,6 @@ def create_app() -> Flask:
     # limite de tentatives de connexion.
     if os.environ.get("TRUST_PROXY") == "1":
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-
-    # Le panel et l'app doivent donner la même teinte au même casier : les deux
-    # dérivent la couleur de la clé de catégorie, jamais du nom affiché.
-    app.jinja_env.filters["category_color"] = colors.category_color
-
-    def _traduire(cle, **params):
-        """Traduit dans la langue du navigateur qui demande la page.
-
-        Lit `request` à l'appel et non à l'enregistrement : un gabarit n'est
-        rendu que dans un contexte de requête, la langue y est donc connue.
-        """
-        return i18n.t(cle, i18n.resolve(request.headers.get("Accept-Language")), **params)
-
-    def _nom_de_ligne(row):
-        """Nom affiché d'une ligne de verdict.
-
-        Les casiers portent le nom réel de leur playlist, qui ne se traduit
-        pas. Seuls les Titres likés sont un libellé d'interface.
-        """
-        return _traduire("verdict.liked_songs") if row["name"] == service.LIKED_SONGS else row["name"]
-
-    def _verdict(row):
-        return _traduire(f"verdict.{row['status']}", detail=row.get("detail") or "")
-
-    app.jinja_env.globals.update(t=_traduire, nom_de_ligne=_nom_de_ligne, verdict=_verdict)
-
-    @app.context_processor
-    def _langue():
-        # `<html lang>` doit suivre la langue rendue : c'est ce qui pilote la
-        # synthèse vocale et la correction orthographique du navigateur.
-        return {"langue": i18n.resolve(request.headers.get("Accept-Language"))}
 
     _warn_about_exposure(secure)
     _warn_about_oauth()
@@ -175,68 +114,43 @@ def _warn_about_exposure(secure: bool) -> None:
         print(
             "\n  ATTENTION — écoute sur "
             f"{host} en HTTP sans reverse proxy.\n"
-            "  Mot de passe et cookie de session circulent en clair sur le réseau.\n"
+            "  Le mot de passe et le jeton circulent en clair sur le réseau.\n"
             "  Quiconque écoute le trafic peut prendre la main sur ton compte Spotify.\n"
             "  Acceptable sur un LAN de confiance ou un VPN ; jamais sur Internet.\n"
         )
-    elif exposed and not trusted_proxy:
-        print(
-            f"\n  Écoute sur {host} sans TRUST_PROXY : les cookies exigent HTTPS.\n"
-            "  Derrière un reverse proxy, mets TRUST_PROXY=1.\n"
-        )
 
 
-# --- Authentification -------------------------------------------------------
-#
-# La limite de tentatives vit dans `throttle` : le panel et l'API partagent le
-# même compteur, sinon l'un contourne la limite de l'autre.
+# --- Pages ---------------------------------------------------------------------
 
-_CHEMIN_LOCAL = re.compile(r"/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)?")
+# react-native-web injecte ses styles dans une balise <style>.
+CSP = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
 
-_throttled = throttle.throttled
-_record_attempt = throttle.record
-
-
-def login_required(view):
-    @functools.wraps(view)
-    def wrapped(*args, **kwargs):
-        if not session.get("auth"):
-            return redirect(url_for("login", next=request.path))
-        return view(*args, **kwargs)
-
-    return wrapped
-
-
-def _safe_next(target: str) -> str | None:
-    """Chemin local de retour après connexion, ou None.
-
-    `next` vient de l'URL : quiconque envoie un lien peut le choisir. Seuls
-    des chemins simples passent, ce qui écarte `//hôte` et `/\\hôte`, que les
-    navigateurs lisent comme des adresses externes.
-    """
-    return target if _CHEMIN_LOCAL.fullmatch(target) else None
-
-
-def _csrf_token() -> str:
-    if "csrf" not in session:
-        session["csrf"] = secrets.token_urlsafe(32)
-    return session["csrf"]
-
-
-# --- Aides ------------------------------------------------------------------
-
-
-def _t(cle, **params):
-    """Traduit dans la langue du navigateur courant.
-
-    Doublon assumé du global Jinja : les messages flash sont produits par les
-    vues, hors de tout rendu de gabarit.
-    """
-    return i18n.t(cle, i18n.resolve(request.headers.get("Accept-Language")), **params)
-
-
-_load = service.load
-_error_text = service.error_text
+PAGE_RETOUR = """<!doctype html>
+<html lang="{langue}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casier</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#171513;
+color:#f4efe8;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">
+<div style="max-width:32em">
+<p>{message}</p>
+<p><a href="/" style="color:#d9e63a">Casier</a></p>
+</div>
+</body>
+</html>
+"""
 
 
 def _redirect_uri() -> str:
@@ -244,28 +158,16 @@ def _redirect_uri() -> str:
     return f"{base}/spotify/callback"
 
 
-def _start(name: str, fn, *args, **kwargs):
-    """Démarre un job, ou renvoie celui déjà en cours (un seul à la fois)."""
-    try:
-        job = jobs.start(name, fn, *args, **kwargs)
-    except jobs.Busy as exc:
-        flash(_t("erreur.job_busy", name=exc.job.name), "warn")
-        job = exc.job
-    return redirect(url_for("job_page", job_id=job.id))
-
-
-# --- Routes -----------------------------------------------------------------
+def _page_retour(langue: str, cle: str, statut: int, **params) -> tuple[str, int]:
+    """Page vue dans le navigateur à la fin de la liaison, avant de revenir à l'app."""
+    message = escape(i18n.t(cle, langue, **params))
+    return PAGE_RETOUR.format(langue=langue, message=message), statut
 
 
 def _register(app: Flask) -> None:
     @app.errorhandler(Exception)
     def _unhandled(exc):
-        """Remplace la page « Internal Server Error » de Flask, qui ne dit rien.
-
-        La trace complète part sur stderr — donc dans `journalctl -u
-        spotify-sort` — et le message est affiché à l'écran, sans quoi toute
-        erreur imprévue est indébogable depuis l'interface.
-        """
+        """Trace complète dans `journalctl -u spotify-sort`, rien côté client."""
         if isinstance(exc, HTTPException):
             return exc
         app.logger.error(
@@ -274,251 +176,46 @@ def _register(app: Flask) -> None:
             request.path,
             traceback.format_exc(),
         )
-        return render_template("error.html", detail=_error_text(exc)), 500
-
-    @app.before_request
-    def _guard():
-        # L'API s'authentifie par jeton porteur, sans cookie : aucun site tiers
-        # ne peut lui faire émettre de requête authentifiée, donc pas de CSRF à
-        # protéger. Lui imposer le jeton du panel la rendrait inutilisable.
-        if request.blueprint == "api":
-            return None
-        if request.method == "POST":
-            sent = request.form.get("csrf") or request.headers.get("X-CSRF-Token")
-            if not sent or not throttle.egal(sent, session.get("csrf", "")):
-                abort(400, "Jeton CSRF invalide — recharge la page.")
-        g.spotify_ready = auth.has_token()
+        return service.error_text(exc), 500, {"Content-Type": "text/plain; charset=utf-8"}
 
     @app.after_request
     def _en_tetes(response):
+        response.headers.setdefault("Content-Security-Policy", CSP)
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         return response
 
-    @app.context_processor
-    def _inject():
-        return {
-            "version": spotify_sort.__version__,
-            "csrf_token": _csrf_token,
-            "spotify_ready": getattr(g, "spotify_ready", False),
-            "running_job": jobs.running(),
-            "has_liked": LIKED.exists(),
-            "has_result": PLAYLISTS.exists(),
-        }
-
-    # --- session ---
-
-    @app.route("/login", methods=["GET", "POST"])
-    def login():
-        if request.method == "POST":
-            ip = request.remote_addr or "?"
-            if _throttled(ip):
-                flash(_t("erreur.too_many_attempts"), "error")
-                return render_template("login.html"), 429
-            given = request.form.get("password", "")
-            if throttle.egal(given, app.config["PASSWORD"]):
-                session.clear()
-                session.permanent = True
-                session["auth"] = True
-                _csrf_token()
-                return redirect(_safe_next(request.args.get("next", "")) or url_for("index"))
-            _record_attempt(ip)
-            flash(_t("erreur.bad_password"), "error")
-        _csrf_token()  # jeton disponible dès le formulaire de connexion
-        return render_template("login.html")
-
-    @app.post("/logout")
-    def logout():
-        session.clear()
-        return redirect(url_for("login"))
-
-    # --- Spotify OAuth ---
-
-    @app.get("/spotify/login")
-    @login_required
-    def spotify_login():
-        verifier, challenge = auth.pkce_pair()
-        state = secrets.token_urlsafe(16)
-        session["pkce"] = verifier
-        session["state"] = state
-        try:
-            return redirect(auth.build_authorize_url(_redirect_uri(), state, challenge))
-        except RuntimeError as exc:
-            flash(str(exc), "error")
-            return redirect(url_for("index"))
-
     @app.get("/spotify/callback")
-    @login_required
     def spotify_callback():
+        """Retour de Spotify. Le `state` prouve que la liaison vient d'un jeton valide."""
+        langue = i18n.resolve(request.headers.get("Accept-Language"))
         if request.args.get("error"):
-            flash(_t("flash.spotify_refuse", detail=request.args["error"]), "error")
-            return redirect(url_for("index"))
-        state = session.pop("state", None)
-        verifier = session.pop("pkce", None)
-        if not state or not verifier or request.args.get("state") != state:
-            flash(_t("flash.state_invalide"), "error")
-            return redirect(url_for("index"))
+            return _page_retour(langue, "flash.spotify_refuse", 400, detail=request.args["error"])
         try:
-            auth.exchange_code(request.args.get("code", ""), verifier, _redirect_uri())
-            flash(_t("flash.spotify_connecte"), "ok")
+            auth.terminer_liaison(
+                request.args.get("state", ""), request.args.get("code", ""), _redirect_uri()
+            )
+        except auth.LiaisonInvalide:
+            return _page_retour(langue, "flash.state_invalide", 400)
         except Exception as exc:
-            flash(_t("flash.echange_echoue", detail=str(exc)), "error")
-        return redirect(url_for("index"))
-
-    @app.post("/spotify/logout")
-    @login_required
-    def spotify_logout():
-        auth.forget_token()
-        flash(_t("flash.token_oublie"), "ok")
-        return redirect(url_for("index"))
-
-    # --- pages ---
+            return _page_retour(langue, "flash.echange_echoue", 400, detail=str(exc))
+        return _page_retour(langue, "flash.spotify_connecte", 200)
 
     @app.get("/")
-    @login_required
-    def index():
-        document = _load(PLAYLISTS)
-        liked = _load(LIKED) or []
-        return render_template(
-            "index.html",
-            liked_count=len(liked),
-            document=document,
-            references=_load(REFERENCES) or {},
-            base_url=config.BASE_URL,
-            redirect_uri=_redirect_uri(),
-            anthropic_ready=service.anthropic_ready(),
-        )
-
-    @app.post("/run/<action>")
-    @login_required
-    def run(action):
-        if action in service.NEEDS_SPOTIFY and not auth.has_token():
-            flash(_t("flash.connecte_spotify"), "error")
-            return redirect(url_for("index"))
-
-        cles = request.form.getlist("keys")
-        # Le formulaire d'import envoie toujours sa sélection : vide, elle veut
-        # dire « rien », jamais « tout » comme une absence de filtre.
-        if action == "import" and "public_present" in request.form and not cles:
-            flash(_t("flash.aucune_selection"), "warn")
-            return redirect(url_for("result"))
-
-        raw = request.form.get("limit", "").strip()
-        params = {
-            "limit": int(raw) if raw.isdigit() and int(raw) > 0 else None,
-            "only": cles or None,
-            "public": request.form.get("public") == "1"
-            if "public_present" in request.form
-            else None,
-        }
-        try:
-            name, fn, args = service.job_for(action, params)
-        except ValueError:
+    @app.get("/<path:chemin>")
+    def interface(chemin=""):
+        """L'interface exportée. Une route inconnue rend `index.html` : c'est une SPA."""
+        if chemin == "api" or chemin.startswith("api/"):
             abort(404)
-        return _start(name, fn, *args)
-
-    @app.get("/jobs/<job_id>")
-    @login_required
-    def job_page(job_id):
-        job = jobs.get(job_id) or abort(404)
-        return render_template("job.html", job=job)
-
-    @app.get("/api/jobs/<job_id>")
-    @login_required
-    def job_api(job_id):
-        job = jobs.get(job_id) or abort(404)
-        return jsonify(job.snapshot(since=request.args.get("since", 0, type=int)))
-
-    @app.get("/result")
-    @login_required
-    def result():
-        document = _load(PLAYLISTS)
-        if not document:
-            flash(_t("flash.aucun_classement"), "warn")
-            return redirect(url_for("index"))
-        return render_template(
-            "result.html", document=document, playlist_public=config.PLAYLIST_PUBLIC
-        )
-
-    @app.post("/result/remove")
-    @login_required
-    def result_remove():
-        key = request.form.get("key", "")
-        try:
-            service.remove_from_result(key, request.form.get("track_id", ""))
-        except FileNotFoundError:
-            abort(404)
-        flash(_t("flash.titre_retire"), "ok")
-        return redirect(url_for("result") + f"#{key}")
-
-    @app.route("/track", methods=["GET", "POST"])
-    @login_required
-    def track_page():
-        results = None
-        if request.method == "POST":
-            if not auth.has_token():
-                flash(_t("flash.connecte_spotify"), "error")
-                return redirect(url_for("index"))
-            link = request.form.get("link", "").strip()
-            add = request.form.get("add") == "1"
-            try:
-                results = [service.classify_one(link, add)]
-            except Exception as exc:
-                # Réseau coupé, Claude injoignable, réponse inattendue… : tout
-                # doit revenir sur la page plutôt que de finir en 500 opaque.
-                app.logger.error(
-                    "Classement de « %s » échoué\n%s", link, traceback.format_exc()
-                )
-                flash(_error_text(exc), "error")
-        return render_template("track.html", results=results)
-
-    @app.route("/settings", methods=["GET", "POST"])
-    @login_required
-    def settings():
-        if request.method == "POST":
-            data = config.current_settings()
-            data["tolerance"] = request.form.get("tolerance", data["tolerance"])
-            data["playlist_prefix"] = request.form.get("playlist_prefix", "")
-            data["playlist_public"] = request.form.get("playlist_public") == "1"
-
-            refs = {}
-            for name, key in zip(
-                request.form.getlist("ref_name"), request.form.getlist("ref_key")
-            ):
-                if name.strip() and key.strip():
-                    refs[name.strip()] = key.strip()
-            data["reference_playlists"] = refs
-
-            for group, entries in data["categories"].items():
-                for key in list(entries):
-                    name = request.form.get(f"name__{group}__{key}")
-                    desc = request.form.get(f"desc__{group}__{key}")
-                    if request.form.get(f"del__{group}__{key}") == "1":
-                        entries.pop(key)
-                        continue
-                    if name:
-                        entries[key]["name"] = name
-                    if desc:
-                        entries[key]["description"] = desc
-
-            new_key = request.form.get("new_key", "").strip()
-            new_group = request.form.get("new_group", "specials")
-            if new_key and new_group in data["categories"]:
-                data["categories"][new_group][new_key] = {
-                    "name": request.form.get("new_name", "").strip() or new_key,
-                    "description": request.form.get("new_desc", "").strip()
-                    or "Catégorie personnalisée.",
-                }
-
-            try:
-                service.update_settings(data)
-            except ValueError as exc:
-                abort(400, str(exc))
-            flash(_t("flash.reglages_enregistres"), "ok")
-            return redirect(url_for("settings"))
-
-        return render_template("settings.html", settings=config.current_settings())
+        racine = Path(app.config["WEB_DIR"])
+        if not (racine / "index.html").is_file():
+            return "Interface non construite : voir deploy/README.md.", 503
+        if chemin and safe_join(str(racine), chemin) and (racine / chemin).is_file():
+            return send_from_directory(racine, chemin)
+        reponse = send_from_directory(racine, "index.html")
+        reponse.headers["Cache-Control"] = "no-cache"
+        return reponse
 
 
 app = create_app()

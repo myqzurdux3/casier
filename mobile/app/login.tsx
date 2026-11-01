@@ -10,6 +10,7 @@ import { Touche } from '@/components/Touche';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import * as session from '@/lib/session';
+import { adresseFixe } from '@/lib/stockage';
 import { useI18n } from '@/lib/i18n';
 import { colors, styles } from '@/lib/theme';
 
@@ -60,18 +61,22 @@ export default function LoginScreen() {
         </View>
         <Text style={styles.muted}>{t('connexion.aide')}</Text>
 
-        <Text style={styles.label}>{t('connexion.serveur')}</Text>
-        <TextInput
-          style={styles.input}
-          aria-label={t('connexion.serveur')}
-          value={baseUrl}
-          onChangeText={setBaseUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          placeholder="https://192.0.2.10:8000"
-          placeholderTextColor={colors.faint}
-        />
+        {adresseFixe ? null : (
+          <>
+            <Text style={styles.label}>{t('connexion.serveur')}</Text>
+            <TextInput
+              style={styles.input}
+              aria-label={t('connexion.serveur')}
+              value={baseUrl}
+              onChangeText={setBaseUrl}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              placeholder="https://192.0.2.10:8000"
+              placeholderTextColor={colors.faint}
+            />
+          </>
+        )}
 
         <Text style={styles.label}>{t('connexion.mot_de_passe')}</Text>
         <TextInput

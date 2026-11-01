@@ -9,5 +9,5 @@ contextBridge.exposeInMainWorld('casier', {
     ecrire: (cle, valeur) => ipcRenderer.invoke('casier:ecrire', cle, valeur),
     effacer: (cle) => ipcRenderer.invoke('casier:effacer', cle),
   },
-  ouvrirPanel: (url) => ipcRenderer.invoke('casier:panel', url),
+  ouvrirLien: (url) => ipcRenderer.invoke('casier:lien', url),
 });

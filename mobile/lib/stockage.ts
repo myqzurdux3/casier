@@ -17,6 +17,9 @@ export const effacer = (cle: string) => SecureStore.deleteItemAsync(cle);
 /** Sur Android, `fetch` suffit : l'épinglage vit dans la configuration réseau. */
 export const transportPlateforme: Transport | null = null;
 
-export async function ouvrirPanel(url: string): Promise<void> {
+/** Sur téléphone, l'adresse du serveur est connue à la construction. */
+export const adresseFixe: string | null = null;
+
+export async function ouvrirLien(url: string): Promise<void> {
   await Linking.openURL(url);
 }

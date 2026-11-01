@@ -301,3 +301,25 @@ test('une relecture de session en échec ne bloque pas les requêtes', async () 
 
   api.configure({ preparation: null, transport: null });
 });
+
+test('lier le compte demande l adresse au serveur', async () => {
+  const vus = [];
+  api.configure({
+    baseUrl: 'https://serveur.example',
+    token: 'jeton',
+    transport: async (req) => {
+      vus.push(`${req.method} ${req.url}`);
+      return { status: 200, text: '{"url":"https://accounts.spotify.com/authorize?x=1"}', etag: null };
+    },
+  });
+
+  const { url } = await api.lierSpotify();
+  await api.delierSpotify();
+
+  assert.strictEqual(url, 'https://accounts.spotify.com/authorize?x=1');
+  assert.deepStrictEqual(vus, [
+    'POST https://serveur.example/api/v1/spotify/link',
+    'DELETE https://serveur.example/api/v1/spotify/link',
+  ]);
+  api.configure({ transport: null });
+});

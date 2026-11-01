@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from spotify_sort import config, jobs, service
+from spotify_sort import jobs, service
 
 
 @pytest.fixture
@@ -12,20 +12,6 @@ def lances(monkeypatch):
     appels = []
     monkeypatch.setattr(jobs, "start", lambda name, fn, *args: appels.append(args) or jobs.Job(name))
     return appels
-
-
-@pytest.fixture
-def panel(client, fake_spotify):
-    client.get("/login")
-    with client.session_transaction() as session:
-        session["auth"] = True
-    return client
-
-
-@pytest.fixture
-def csrf(panel):
-    with panel.session_transaction() as session:
-        return session["csrf"]
 
 
 @pytest.fixture
@@ -38,28 +24,6 @@ def document():
     }))
     yield
     service.PLAYLISTS.unlink(missing_ok=True)
-
-
-def test_panel_sans_case_cochee_ne_lance_rien(panel, csrf, lances, document):
-    reponse = panel.post("/run/import", data={"csrf": csrf, "public_present": "1"})
-    assert reponse.status_code == 302
-    assert lances == []
-
-
-def test_panel_case_decochee_force_prive(panel, csrf, lances, document):
-    panel.post("/run/import", data={"csrf": csrf, "keys": "pop", "public_present": "1"})
-    assert lances == [(["pop"], False)]
-
-
-def test_panel_case_cochee_force_public(panel, csrf, lances, document):
-    panel.post("/run/import", data={"csrf": csrf, "keys": "pop", "public_present": "1", "public": "1"})
-    assert lances == [(["pop"], True)]
-
-
-def test_case_publique_suit_le_reglage(panel, document, monkeypatch):
-    monkeypatch.setattr(config, "PLAYLIST_PUBLIC", True)
-    page = panel.get("/result").get_data(as_text=True)
-    assert 'name="public" value="1" checked' in page
 
 
 def test_api_sans_public_suit_le_reglage(client, headers, fake_spotify, lances):

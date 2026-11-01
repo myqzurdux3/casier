@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Casier">
-  <rect width="64" height="64" rx="14" fill="#23262A"/>
-  <circle cx="32" cy="26" r="16" fill="#D7E63B"/>
-  <circle cx="32" cy="26" r="4" fill="#23262A"/>
-  <rect x="10" y="30" width="44" height="22" fill="#F2F3F4"/>
-  <rect x="17" y="35" width="30" height="3.5" fill="#23262A"/>
-</svg>

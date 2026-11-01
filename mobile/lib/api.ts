@@ -408,6 +408,11 @@ export async function removeFromResult(key: string, trackId: string): Promise<Re
   return document;
 }
 
+/** Adresse d'autorisation Spotify, à ouvrir dans un navigateur. */
+export const lierSpotify = () => request<{ url: string }>('POST', '/api/v1/spotify/link');
+
+export const delierSpotify = () => request<{ ok: boolean }>('DELETE', '/api/v1/spotify/link');
+
 export const getSettings = () => request<Settings>('GET', '/api/v1/settings');
 
 export const putSettings = (patch: Partial<Settings>) =>

@@ -12,7 +12,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const { creerCoffre } = require('./coffre');
-const { HOTE_APP, creerPont, estDeLApp, panelAutorise } = require('./pont');
+const { HOTE_APP, creerPont, estDeLApp, lienAutorise } = require('./pont');
 
 const CLE_ADRESSE = 'spotify_sort_base_url';
 const CSP = [
@@ -26,14 +26,6 @@ const CSP = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ');
-
-// Largeur reprise par `mobile/components/Grille.tsx`.
-const ASCENSEURS = `
-  * { scrollbar-gutter: stable; scrollbar-color: auto; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #4a4540; border-radius: 5px; border: 2px solid #1c1a18; }
-  ::-webkit-scrollbar-button { display: none; }
-`;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -97,9 +89,9 @@ function brancherPont() {
   ipcMain.handle('casier:ecrire', garde(coffre.ecrire));
   ipcMain.handle('casier:effacer', garde(coffre.effacer));
   ipcMain.handle(
-    'casier:panel',
+    'casier:lien',
     garde(async (url) => {
-      if (!panelAutorise(url, adresse())) throw new Error('Adresse refusée.');
+      if (!lienAutorise(url)) throw new Error('Adresse refusée.');
       await shell.openExternal(url);
     })
   );
@@ -126,7 +118,6 @@ function ouvrirFenetre() {
   fenetre.webContents.on('will-navigate', (evenement, url) => {
     if (!estDeLApp(url)) evenement.preventDefault();
   });
-  fenetre.webContents.on('dom-ready', () => void fenetre.webContents.insertCSS(ASCENSEURS));
   fenetre.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   fenetre.loadURL(`app://${HOTE_APP}/`);
   return fenetre;

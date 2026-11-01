@@ -2,7 +2,6 @@
 
 import threading
 
-import pytest
 
 from spotify_sort import jobs
 

@@ -1,4 +1,4 @@
-/** Palette et styles partagés — l'app et le panel web suivent le même thème. */
+/** Palette et styles partagés. */
 
 import { StyleSheet } from 'react-native';
 

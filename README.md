@@ -56,7 +56,7 @@ Le tri se fait donc en deux étages :
 | | Pour quoi faire |
 |---|---|
 | **CLI** | le moteur complet, scriptable, idéal pour la première grosse passe |
-| **Panel web** | tout piloter depuis un navigateur, suivre un tri en direct, éditer la taxonomie |
+| **Site web** | les écrans de l'app dans un navigateur |
 | **App Android** | depuis Spotify, « Partager → Casier » range un titre en un geste |
 | **App Linux** | les mêmes écrans dans une vraie fenêtre, installée en `.deb` |
 
@@ -197,54 +197,28 @@ python main.py sync-likes             # like les manquants
 Comme `playlists.json` est un simple fichier texte, tu peux le corriger à la
 main avant l'import : déplacer un titre, vider une playlist, renommer.
 
-## Panel web
+## Site web
 
-Mono-utilisateur, pensé pour tourner derrière un reverse proxy HTTPS.
+Le serveur sert lui-même l'interface de l'app, sur la même adresse que l'API :
+mêmes écrans, barre latérale, grille large. Connexion avec `WEB_PASSWORD`. Le
+jeton reste dans l'onglet et disparaît à sa fermeture.
 
 ```bash
-export WEB_PASSWORD='une phrase de passe longue'   # obligatoire, 12 car. minimum
-export BASE_URL='https://sort.mondomaine.fr'       # obligatoire
-export SPOTIFY_CLIENT_ID='...'
-export ANTHROPIC_API_KEY='sk-ant-...'
-
-gunicorn -w 1 -b 127.0.0.1:8000 webapp:app
+cd mobile && npm run export:web
+cp -r dist-web ../web
 ```
 
-Ajoute `https://sort.mondomaine.fr/spotify/callback` aux Redirect URIs de ton app
-Spotify — le tableau de bord affiche l'URL exacte si tu as un doute.
-
-> **`-w 1` n'est pas optionnel.** Les tâches et leur journal vivent en mémoire du
-> processus. Avec plusieurs workers, une page de progression tomberait au hasard
-> sur un worker qui ne connaît pas le job.
-
-`TRUST_PROXY=1` est nécessaire derrière un reverse proxy : sans lui, l'app ignore
-`X-Forwarded-Proto` et génère un `redirect_uri` en `http://` que Spotify refuse.
-
-Le déploiement complet — TLS, unité systemd durcie, certificat pour l'app
-Android — est décrit dans [`deploy/README.md`](deploy/README.md).
-
-| Page | Rôle |
-|---|---|
-| Tableau de bord | état (Spotify, clé Claude, caches), lancement des tâches, diagnostic |
-| Progression | journal en direct de la tâche en cours |
-| Résultat | playlists et titres, retrait d'un titre, sélection puis import |
-| Titre à l'unité | coller un lien, voir les playlists proposées, ajouter |
-| Réglages | tolérance, playlists de référence, édition de la taxonomie |
-
-Les réglages sont écrits dans `out/settings.json` et surchargent `config.py` à
-chaud. La CLI lit le même fichier : les deux restent cohérentes.
+Le dossier `web/` n'est pas suivi par git. `SPOTIFY_SORT_WEB` permet de le placer
+ailleurs. Sans lui, le site répond 503 et l'API continue de marcher.
 
 ### Sécurité
 
-- mot de passe obligatoire (refus de démarrer sans, ou sous 12 caractères),
-  comparé en temps constant, limite de 8 tentatives par IP sur 5 minutes ;
-- cookie de session `HttpOnly`, `SameSite=Lax`, `Secure` ;
-- jeton CSRF exigé sur toute requête POST, régénéré à la connexion ;
-- `?next=` restreint aux chemins internes, pas d'open redirect ;
-- `meta noindex`, aucun secret rendu dans les pages.
-
-Ce qui reste à ta charge : **le HTTPS**. Sans lui, le mot de passe circule en
-clair et Spotify refusera le callback.
+- Pas de cookie : l'interface s'authentifie par jeton porteur, comme le téléphone.
+- `WEB_PASSWORD` obligatoire, 12 caractères au moins, tentatives limitées.
+- La liaison Spotify part de `POST /api/v1/spotify/link`, protégée par jeton. Le
+  retour sur `/spotify/callback` est validé par un `state` à usage unique, valable
+  10 minutes.
+- CSP stricte sur chaque réponse.
 
 ## App Android
 

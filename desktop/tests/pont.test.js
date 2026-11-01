@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
 
-const { creerPont, estDeLApp, panelAutorise, verifierRequete } = require('../pont.js');
+const { creerPont, estDeLApp, lienAutorise, verifierRequete } = require('../pont.js');
 
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'casier-pont-'));
 const chemin = (nom) => path.join(dossier, nom);
@@ -148,10 +148,10 @@ test('seule l interface de l app est reconnue comme telle', () => {
   assert.strictEqual(estDeLApp('nimportequoi'), false);
 });
 
-test('le panel ne s ouvre qu en https sur l adresse enregistrée', () => {
-  assert.strictEqual(panelAutorise('https://h.example:8/', 'https://h.example:8'), true);
-  assert.strictEqual(panelAutorise('https://autre.example/', 'https://h.example'), false);
-  assert.strictEqual(panelAutorise('file:///etc/passwd', 'file:///tmp/x'), false);
-  assert.strictEqual(panelAutorise('smb://h/x', 'smb://h/'), false);
-  assert.strictEqual(panelAutorise('nimportequoi', 'https://h.example'), false);
+test('seule la page d autorisation Spotify s ouvre dans le navigateur', () => {
+  assert.strictEqual(lienAutorise('https://accounts.spotify.com/authorize?a=1'), true);
+  assert.strictEqual(lienAutorise('http://accounts.spotify.com/authorize'), false);
+  assert.strictEqual(lienAutorise('https://accounts.spotify.com.evil.example/'), false);
+  assert.strictEqual(lienAutorise('file:///etc/passwd'), false);
+  assert.strictEqual(lienAutorise('nimportequoi'), false);
 });

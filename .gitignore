@@ -36,3 +36,6 @@ how-to-build.txt
 desktop/node_modules/
 desktop/genere/
 desktop/out/
+
+# Interface exportée, déposée à la construction
+/web/

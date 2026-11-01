@@ -70,19 +70,6 @@ def test_limite_de_tentatives(client):
     assert client.post("/api/v1/auth/login", json={"password": PASSWORD}).status_code == 429
 
 
-def test_limite_partagee_avec_le_panel(client):
-    """Sinon l'API doublerait le nombre d'essais accordés au mot de passe."""
-    client.get("/login")  # pose le jeton CSRF en session
-    with client.session_transaction() as session:
-        csrf = session["csrf"]
-
-    for _ in range(throttle.MAX_ATTEMPTS):
-        client.post("/api/v1/auth/login", json={"password": "faux"})
-
-    response = client.post("/login", data={"password": PASSWORD, "csrf": csrf})
-    assert response.status_code == 429
-
-
 def test_logout_revoque_le_jeton(client, token):
     headers = {"Authorization": f"Bearer {token}"}
     assert client.post("/api/v1/auth/logout", headers=headers).status_code == 200

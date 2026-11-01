@@ -57,7 +57,7 @@ So sorting happens on two levels:
 | | What it's for |
 |---|---|
 | **CLI** | the full engine, scriptable, ideal for the first big pass |
-| **Web panel** | drive everything from a browser, watch a sort live, edit the taxonomy |
+| **Website** | the app's screens in a browser |
 | **Android app** | from Spotify, “Share → Casier” files a track in one gesture |
 | **Linux app** | the same screens in a real window, installed as a `.deb` |
 
@@ -202,55 +202,28 @@ python main.py sync-likes             # likes the missing ones
 Since `playlists.json` is a plain text file, you can fix it by hand before
 importing: move a track, empty a playlist, rename one.
 
-## Web panel
+## Website
 
-Single-user, meant to run behind an HTTPS reverse proxy.
+The server serves the app's interface itself, on the same address as the API:
+same screens, sidebar, wide grid. Sign in with `WEB_PASSWORD`. The token stays in
+the tab and goes away when it closes.
 
 ```bash
-export WEB_PASSWORD='a long passphrase'          # required, 12 chars minimum
-export BASE_URL='https://sort.example.com'       # required
-export SPOTIFY_CLIENT_ID='...'
-export ANTHROPIC_API_KEY='sk-ant-...'
-
-gunicorn -w 1 -b 127.0.0.1:8000 webapp:app
+cd mobile && npm run export:web
+cp -r dist-web ../web
 ```
 
-Add `https://sort.example.com/spotify/callback` to your Spotify app's Redirect
-URIs — the dashboard shows the exact URL if you're unsure.
-
-> **`-w 1` is not optional.** Jobs and their logs live in the process's memory.
-> With several workers, a progress page would land at random on a worker that
-> knows nothing about the job.
-
-`TRUST_PROXY=1` is required behind a reverse proxy: without it the app ignores
-`X-Forwarded-Proto` and builds an `http://` `redirect_uri`, which Spotify
-rejects.
-
-Full deployment — TLS, hardened systemd unit, certificate for the Android app —
-is described in [`deploy/README.md`](deploy/README.md).
-
-| Page | Role |
-|---|---|
-| Dashboard | status (Spotify, Claude key, caches), launching jobs, diagnostics |
-| Progress | live log of the running job |
-| Result | playlists and tracks, removing a track, selecting then importing |
-| Single track | paste a link, see the proposed playlists, add |
-| Settings | tolerance, reference playlists, editing the taxonomy |
-
-Settings are written to `out/settings.json` and override `config.py` at runtime.
-The CLI reads the same file, so the two stay consistent.
+The `web/` folder is not tracked by git. `SPOTIFY_SORT_WEB` lets you place it
+elsewhere. Without it the site answers 503 and the API keeps working.
 
 ### Security
 
-- password required (refuses to start without one, or under 12 characters),
-  compared in constant time, 8 attempts per IP per 5 minutes;
-- session cookie `HttpOnly`, `SameSite=Lax`, `Secure`;
-- CSRF token required on every POST, regenerated on sign-in;
-- `?next=` restricted to internal paths, no open redirect;
-- `meta noindex`, no secret rendered into the pages.
-
-What remains **yours to provide: HTTPS.** Without it the password travels in the
-clear and Spotify will refuse the callback.
+- No cookies: the interface authenticates with a bearer token, like the phone.
+- `WEB_PASSWORD` required, at least 12 characters, attempts limited.
+- Spotify linking starts from `POST /api/v1/spotify/link`, token protected. The
+  return on `/spotify/callback` is checked by a single-use `state`, valid for
+  10 minutes.
+- Strict CSP on every response.
 
 ## Android app
 

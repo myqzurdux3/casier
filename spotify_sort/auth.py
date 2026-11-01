@@ -9,7 +9,6 @@ import threading
 import time
 import urllib.parse
 import webbrowser
-from pathlib import Path
 
 import requests
 
@@ -109,6 +108,40 @@ def exchange_code(code: str, verifier: str, redirect_uri: str) -> dict:
     )
     response.raise_for_status()
     return _save(response.json())
+
+
+class LiaisonInvalide(Exception):
+    """`state` inconnu, déjà utilisé ou expiré."""
+
+
+# Liaisons en cours, de l'ouverture de Spotify à son retour. En mémoire : le
+# serveur tourne avec un seul worker, et une liaison ne survit pas à 10 minutes.
+_LIAISONS: dict[str, tuple[str, float]] = {}
+_LIAISONS_VERROU = threading.Lock()
+_LIAISON_DUREE_S = 600
+
+
+def commencer_liaison(redirect_uri: str) -> str:
+    """Adresse d'autorisation Spotify. Le retour se fera sans cookie ni jeton."""
+    verifier, challenge = pkce_pair()
+    state = secrets.token_urlsafe(16)
+    url = build_authorize_url(redirect_uri, state, challenge)
+    maintenant = time.time()
+    with _LIAISONS_VERROU:
+        for connu, (_, echeance) in list(_LIAISONS.items()):
+            if echeance < maintenant:
+                del _LIAISONS[connu]
+        _LIAISONS[state] = (verifier, maintenant + _LIAISON_DUREE_S)
+    return url
+
+
+def terminer_liaison(state: str, code: str, redirect_uri: str) -> None:
+    """Échange `code` contre le jeton Spotify. `state` ne sert qu'une fois."""
+    with _LIAISONS_VERROU:
+        liaison = _LIAISONS.pop(state, None)
+    if liaison is None or liaison[1] < time.time():
+        raise LiaisonInvalide
+    exchange_code(code, liaison[0], redirect_uri)
 
 
 def has_token() -> bool:

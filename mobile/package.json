@@ -1,13 +1,13 @@
 {
   "name": "spotify-sort-mobile",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "main": "expo-router/entry",
   "private": true,
   "scripts": {
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "pretest": "tsc --ignoreConfig --outDir dist --rootDir . --module node16 --moduleResolution node16 --target es2022 --skipLibCheck --noEmit false lib/api.ts lib/cacheCore.ts lib/categoryColor.ts lib/messages.ts lib/progression.ts",
+    "pretest": "tsc --ignoreConfig --outDir dist --rootDir . --module node16 --moduleResolution node16 --target es2022 --skipLibCheck --noEmit false lib/api.ts lib/cacheCore.ts lib/categoryColor.ts lib/cle.ts lib/messages.ts lib/progression.ts",
     "test": "node --test 'tests/**/*.test.js'",
     "build:apk": "eas build --platform android --profile preview",
     "ios": "expo run:ios",

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from spotify_sort import i18n, jobs, service
+from spotify_sort import i18n, service
 
 
 @pytest.mark.parametrize("cle", sorted(i18n.MESSAGES))
@@ -108,12 +108,6 @@ def _cles_utilisees() -> set[str]:
     return {cle for source in sources for cle in motif.findall(source.read_text("utf-8"))}
 
 
-def test_le_panel_n_utilise_aucune_cle_sans_traduction():
-    cles = _cles_utilisees()
-    assert cles, "le motif ne trouve plus aucune clé"
-    assert cles - set(i18n.MESSAGES) == set()
-
-
 @pytest.fixture
 def anglophone(client):
     client.environ_base["HTTP_ACCEPT_LANGUAGE"] = "en"
@@ -121,34 +115,3 @@ def anglophone(client):
     with client.session_transaction() as session:
         session["auth"] = True
     return client
-
-
-@pytest.mark.parametrize(
-    "francais",
-    [
-        "playlists bien remplies",
-        "appartenances évidentes",
-        "Créer les playlists",
-        "nouvelle playlist",
-        "clé, ex.",
-        "nom affiché",
-        "Description envoyée",
-        "calculées par règle",
-    ],
-)
-def test_reglages_sans_francais_pour_un_anglophone(anglophone, francais):
-    assert francais not in anglophone.get("/settings").get_data(as_text=True)
-
-
-def test_page_de_job_traduit_ses_etats(anglophone):
-    job = jobs.start("fetch", lambda: None)
-    page = anglophone.get(f"/jobs/{job.id}").get_data(as_text=True)
-    assert "injoignable" not in page
-    assert "Connection lost" in page
-
-
-def test_page_de_job_reprend_apres_une_panne(anglophone):
-    job = jobs.start("fetch", lambda: None)
-    page = anglophone.get(f"/jobs/{job.id}").get_data(as_text=True)
-    assert "catch" in page, "une panne réseau tuerait le suivi"
-    assert "setTimeout(poll, 5000)" in page

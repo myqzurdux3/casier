@@ -63,16 +63,6 @@ def test_fichier_invalide_ne_bloque_pas_le_demarrage(contenu):
     assert resultat.stdout.strip().endswith("large")
 
 
-def test_panel_refuse_une_tolerance_invalide(client):
-    client.get("/login")
-    with client.session_transaction() as session:
-        session["auth"] = True
-        csrf = session["csrf"]
-    reponse = client.post("/settings", data={"csrf": csrf, "tolerance": "moyenne"})
-    assert reponse.status_code == 400
-    assert not config.SETTINGS_PATH.exists()
-
-
 @pytest.mark.parametrize("tolerance", [[], {}, 1, None, True])
 def test_tolerance_de_mauvais_type_refusee_sans_planter(tolerance):
     with pytest.raises(ValueError):

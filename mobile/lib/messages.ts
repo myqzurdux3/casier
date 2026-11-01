@@ -30,8 +30,8 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
 
   // --- Bandeau d'erreur ---
   'erreur.oauth_navigateur': {
-    fr: "La liaison OAuth passe par un navigateur : ouvre le panel web sur un ordinateur et connecte ton compte Spotify depuis le tableau de bord.",
-    en: 'OAuth linking goes through a browser: open the web panel on a computer and connect your Spotify account from the dashboard.',
+    fr: "La liaison OAuth passe par un navigateur : utilise « Lier mon compte » sur l'accueil pour connecter ton compte Spotify depuis le tableau de bord.",
+    en: 'OAuth linking goes through a browser: use “Link my account” on the home screen to connect your Spotify account from the dashboard.',
   },
   'erreur.certificat': {
     fr: "Sur le serveur : ./deploy/make-certs.sh, puis copie secrets/ca.crt dans mobile/assets/ et reconstruis l'APK.",
@@ -70,8 +70,8 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
 
   // --- Connexion ---
   'connexion.aide': {
-    fr: "Le mot de passe est celui du panel web (WEB_PASSWORD). L'app le change une fois contre un jeton, conservé dans le stockage sécurisé de l'appareil.",
-    en: 'The password is the web panel one (WEB_PASSWORD). The app swaps it once for a token, kept in the device’s secure storage.',
+    fr: "Le mot de passe est celui du serveur (WEB_PASSWORD). L'app le change une fois contre un jeton, conservé dans le stockage sécurisé de l'appareil.",
+    en: 'The password is the server one (WEB_PASSWORD). The app swaps it once for a token, kept in the device’s secure storage.',
   },
   'connexion.serveur': { fr: 'Serveur', en: 'Server' },
   'connexion.mot_de_passe': { fr: 'Mot de passe', en: 'Password' },
@@ -86,10 +86,10 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'accueil.cle_ok': { fr: 'Clé Claude OK', en: 'Claude key OK' },
   'accueil.cle_absente': { fr: 'Clé Claude absente', en: 'Claude key missing' },
   'accueil.avertissement_spotify': {
-    fr: "Connecte ton compte Spotify depuis le panel web : la liaison OAuth passe par un navigateur.",
-    en: 'Connect your Spotify account from the web panel: OAuth linking goes through a browser.',
+    fr: "Lie ton compte Spotify : la page d'autorisation s'ouvre dans ton navigateur.",
+    en: 'Link your Spotify account: the authorization page opens in your browser.',
   },
-  'accueil.ouvrir_panel': { fr: 'Ouvrir le panel', en: 'Open the panel' },
+  'accueil.lier_compte': { fr: 'Lier mon compte', en: 'Link my account' },
   'accueil.suivre_job': { fr: 'Suivre « {name} »', en: 'Follow “{name}”' },
   'accueil.trier': { fr: 'Trier', en: 'Sort' },
   'accueil.estimation': { fr: '{count} titres · {duree}', en: '{count} tracks · {duree}' },
@@ -204,12 +204,28 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'reglages.genres': { fr: 'Genres', en: 'Genres' },
   'reglages.specials': { fr: 'Catégories spéciales', en: 'Special categories' },
   'reglages.groupe_aide_ordinateur': {
-    fr: 'Clic droit ou Suppr pour supprimer · création et descriptions depuis le panel web',
-    en: 'Right-click or Delete to remove · create and edit descriptions from the web panel',
+    fr: 'Clic pour modifier · clic droit ou Suppr pour supprimer',
+    en: 'Click to edit · right-click or Delete to remove',
   },
   'reglages.groupe_aide': {
-    fr: 'Appui long pour supprimer · création et descriptions depuis le panel web',
-    en: 'Long-press to delete · create and edit descriptions from the web panel',
+    fr: 'Appui pour modifier · appui long pour supprimer',
+    en: 'Tap to edit · long-press to delete',
+  },
+  'reglages.ajouter': { fr: 'Ajouter', en: 'Add' },
+  'reglages.enregistrer': { fr: 'Enregistrer', en: 'Save' },
+  'reglages.annuler': { fr: 'Annuler', en: 'Cancel' },
+  'reglages.nom': { fr: 'Nom', en: 'Name' },
+  'reglages.description': { fr: 'Description', en: 'Description' },
+  'reglages.description_aide': {
+    fr: 'Ce que Claude doit ranger ici.',
+    en: 'What Claude should file here.',
+  },
+  'reglages.compte': { fr: 'Compte Spotify', en: 'Spotify account' },
+  'reglages.delier': { fr: 'Délier le compte', en: 'Unlink the account' },
+  'reglages.delier_titre': { fr: 'Délier le compte ?', en: 'Unlink the account?' },
+  'reglages.delier_message': {
+    fr: 'Il faudra le lier à nouveau depuis l’accueil pour trier et importer.',
+    en: 'You will need to link it again from the home screen to sort and import.',
   },
   'reglages.supprimer_categorie': {
     fr: 'Supprimer cette catégorie ?',

@@ -27,11 +27,10 @@ function estDeLApp(adresse) {
   }
 }
 
-/** Le panel s'ouvre dans le navigateur, seulement sur l'adresse du serveur. */
-function panelAutorise(adresse, adresseServeur) {
+/** Seule la page d'autorisation Spotify s'ouvre dans le navigateur. */
+function lienAutorise(adresse) {
   try {
-    const url = new URL(adresse);
-    return url.protocol === 'https:' && url.origin === new URL(adresseServeur).origin;
+    return new URL(adresse).origin === 'https://accounts.spotify.com';
   } catch {
     return false;
   }
@@ -90,4 +89,4 @@ function creerPont({ ca, hote, adresse }) {
   };
 }
 
-module.exports = { HOTE_APP, creerPont, estDeLApp, panelAutorise, verifierRequete };
+module.exports = { HOTE_APP, creerPont, estDeLApp, lienAutorise, verifierRequete };

@@ -280,6 +280,23 @@ def result_remove(key, track_id):
 # --- Réglages ---------------------------------------------------------------
 
 
+@api.post("/spotify/link")
+@token_required
+def link_spotify():
+    base = config.BASE_URL or request.url_root.rstrip("/")
+    try:
+        return jsonify({"url": auth.commencer_liaison(f"{base}/spotify/callback")})
+    except RuntimeError as exc:
+        raise ApiError("spotify_config", str(exc), 409) from exc
+
+
+@api.delete("/spotify/link")
+@token_required
+def unlink_spotify():
+    auth.forget_token()
+    return jsonify({"ok": True})
+
+
 @api.get("/settings")
 @token_required
 def get_settings():

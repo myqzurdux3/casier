@@ -25,6 +25,7 @@ import { Touche } from '@/components/Touche';
 import { useI18n, type LangPref } from '@/lib/i18n';
 import * as api from '@/lib/api';
 import { cache, useDonnee } from '@/lib/cache';
+import { cleDepuisNom } from '@/lib/cle';
 import { colors, styles } from '@/lib/theme';
 
 const GROUPS = ['moods', 'genres', 'specials'] as const;
@@ -99,6 +100,8 @@ export default function SettingsScreen() {
   const [erreurEcriture, setErreurEcriture] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [edition, setEdition] = useState<Edition | null>(null);
+  const etat = useDonnee('etat', api.getStatus);
   const error = erreurEcriture ?? erreur;
 
   useFocusEffect(refresh);
@@ -113,6 +116,31 @@ export default function SettingsScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function enregistrerCategorie(group: string, cle: string, name: string, description: string) {
+    if (!settings) return;
+    setEdition(null);
+    void patch({
+      categories: {
+        ...settings.categories,
+        [group]: { ...settings.categories[group], [cle]: { name, description } },
+      },
+    });
+  }
+
+  function delier() {
+    demander({
+      titre: t('reglages.delier_titre'),
+      message: t('reglages.delier_message'),
+      confirmer: t('reglages.delier'),
+      onConfirmer: () => {
+        void api
+          .delierSpotify()
+          .then(etat.rafraichir)
+          .catch(setErreurEcriture);
+      },
+    });
   }
 
   function removeCategory(group: string, key: string, name: string) {
@@ -236,6 +264,7 @@ export default function SettingsScreen() {
                   accessibilityActions={[{ name: 'supprimer', label: t('reglages.supprimer') }]}
                   onAccessibilityAction={() => removeCategory(group, key, entry.name)}
                   surRetrait={() => removeCategory(group, key, entry.name)}
+                  onPress={() => setEdition({ group, cle: key })}
                 >
                   {/* Aligné sur la première ligne de texte et non centré : la
                       description peut courir sur deux lignes. */}
@@ -248,9 +277,94 @@ export default function SettingsScreen() {
                   </View>
                 </Touche>
               ))}
+
+            {open && edition?.group === group ? (
+              <FormulaireCategorie
+                key={edition.cle ?? 'nouvelle'}
+                initiale={edition.cle ? settings.categories[group][edition.cle] : undefined}
+                surAnnuler={() => setEdition(null)}
+                surEnregistrer={(name, description) =>
+                  enregistrerCategorie(
+                    group,
+                    edition.cle ?? cleDepuisNom(name, Object.keys(settings.categories[group])),
+                    name,
+                    description
+                  )
+                }
+              />
+            ) : open ? (
+              <Touche style={styles.buttonGhost} onPress={() => setEdition({ group, cle: null })}>
+                <Text style={styles.buttonGhostText}>{t('reglages.ajouter')}</Text>
+              </Touche>
+            ) : null}
           </View>
         );
       })}
+
+      {etat.donnee?.spotify_ready ? (
+        <View style={styles.card}>
+          <Text style={styles.heading}>{t('reglages.compte')}</Text>
+          <Touche style={styles.buttonGhost} onPress={delier}>
+            <Text style={styles.buttonGhostText}>{t('reglages.delier')}</Text>
+          </Touche>
+        </View>
+      ) : null}
     </ScrollView>
+  );
+}
+
+/** `cle` nulle : une catégorie à créer. */
+interface Edition {
+  group: string;
+  cle: string | null;
+}
+
+function FormulaireCategorie({
+  initiale,
+  surAnnuler,
+  surEnregistrer,
+}: {
+  initiale?: { name: string; description: string };
+  surAnnuler: () => void;
+  surEnregistrer: (name: string, description: string) => void;
+}) {
+  const { t } = useI18n();
+  const [nom, setNom] = useState(initiale?.name ?? '');
+  const [description, setDescription] = useState(initiale?.description ?? '');
+  const complet = nom.trim().length > 0 && description.trim().length > 0;
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.label}>{t('reglages.nom')}</Text>
+      <TextInput
+        style={styles.input}
+        aria-label={t('reglages.nom')}
+        value={nom}
+        onChangeText={setNom}
+        maxLength={80}
+      />
+      <Text style={styles.label}>{t('reglages.description')}</Text>
+      <TextInput
+        style={[styles.input, { minHeight: 80, textAlignVertical: 'top' }]}
+        aria-label={t('reglages.description')}
+        value={description}
+        onChangeText={setDescription}
+        placeholder={t('reglages.description_aide')}
+        placeholderTextColor={colors.faint}
+        multiline
+      />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Touche style={[styles.buttonGhost, { flex: 1 }]} onPress={surAnnuler}>
+          <Text style={styles.buttonGhostText}>{t('reglages.annuler')}</Text>
+        </Touche>
+        <Touche
+          style={[styles.button, { flex: 1 }]}
+          disabled={!complet}
+          onPress={() => surEnregistrer(nom.trim(), description.trim())}
+        >
+          <Text style={styles.buttonText}>{t('reglages.enregistrer')}</Text>
+        </Touche>
+      </View>
+    </View>
   );
 }
