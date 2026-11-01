@@ -10,6 +10,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Touche } from '@/components/Touche';
 import { useI18n } from '@/lib/i18n';
+import { useMouvementReduit } from '@/lib/mouvement';
 import { colors, styles } from '@/lib/theme';
 
 export interface Demande {
@@ -23,6 +24,7 @@ const Contexte = createContext<{ demander: (demande: Demande) => void } | null>(
 
 export function ConfirmationProvider({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
+  const reduit = useMouvementReduit();
   const [demande, setDemande] = useState<Demande | null>(null);
   const fermer = useCallback(() => setDemande(null), []);
   const valeur = useMemo(() => ({ demander: setDemande }), []);
@@ -30,7 +32,12 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
   return (
     <Contexte.Provider value={valeur}>
       {children}
-      <Modal transparent visible={demande !== null} animationType="fade" onRequestClose={fermer}>
+      <Modal
+        transparent
+        visible={demande !== null}
+        animationType={reduit ? 'none' : 'fade'}
+        onRequestClose={fermer}
+      >
         <Pressable
           accessibilityLabel={t('commun.annuler')}
           onPress={fermer}

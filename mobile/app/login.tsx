@@ -2,9 +2,11 @@
 
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ErrorBanner } from '@/components/Feedback';
+import { Logo } from '@/components/Logo';
+import { Touche } from '@/components/Touche';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -40,14 +42,22 @@ export default function LoginScreen() {
   const canSubmit = baseUrl.trim().length > 0 && password.length > 0 && !busy;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.card}>
-        <Text style={styles.title}>Casier</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={[styles.card, { borderTopWidth: 0, width: '100%', maxWidth: 440, alignSelf: 'center' }]}>
+        <View style={{ alignItems: 'center', gap: 12, marginBottom: 12 }}>
+          <Logo />
+          <Text style={styles.title}>Casier</Text>
+        </View>
         <Text style={styles.muted}>{t('connexion.aide')}</Text>
 
-        <Text style={styles.heading}>{t('connexion.serveur')}</Text>
+        <Text style={styles.label}>{t('connexion.serveur')}</Text>
         <TextInput
           style={styles.input}
+          accessibilityLabel={t('connexion.serveur')}
           value={baseUrl}
           onChangeText={setBaseUrl}
           autoCapitalize="none"
@@ -57,9 +67,10 @@ export default function LoginScreen() {
           placeholderTextColor={colors.faint}
         />
 
-        <Text style={styles.heading}>{t('connexion.mot_de_passe')}</Text>
+        <Text style={styles.label}>{t('connexion.mot_de_passe')}</Text>
         <TextInput
           style={styles.input}
+          accessibilityLabel={t('connexion.mot_de_passe')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -70,13 +81,13 @@ export default function LoginScreen() {
 
         <ErrorBanner error={error} />
 
-        <Pressable
+        <Touche
           style={[styles.button, !canSubmit && styles.disabled]}
           disabled={!canSubmit}
           onPress={submit}
         >
           <Text style={styles.buttonText}>{busy ? t('connexion.en_cours') : t('connexion.valider')}</Text>
-        </Pressable>
+        </Touche>
       </View>
     </ScrollView>
   );

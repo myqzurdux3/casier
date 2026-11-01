@@ -8,11 +8,12 @@
 
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ErrorBanner, Loading } from '@/components/Feedback';
+import { Pochette } from '@/components/Pochette';
 import { SquareSwitch } from '@/components/SquareSwitch';
-import { Swatch } from '@/components/Swatch';
+import { Touche } from '@/components/Touche';
 import { useI18n } from '@/lib/i18n';
 import * as api from '@/lib/api';
 import { colors, styles } from '@/lib/theme';
@@ -64,15 +65,16 @@ export default function TrackScreen() {
 
   const canSubmit = link.trim().length > 0 && !busy;
   const casiers = result?.rows.filter((row) => row.key !== null) ?? [];
+  const lignes = result?.rows.filter((row) => row.key === null || row.status === 'failed') ?? [];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={[styles.card, { borderTopWidth: 0 }]}>
-        <Text style={styles.title}>{t('titre.classer')}</Text>
-        <Text style={styles.label}>{t('titre.aide')}</Text>
+        <Text style={styles.muted}>{t('titre.aide')}</Text>
 
         <TextInput
           style={styles.input}
+          accessibilityLabel={t('titre.classer')}
           value={link}
           onChangeText={setLink}
           placeholder="https://open.spotify.com/track/…"
@@ -86,16 +88,21 @@ export default function TrackScreen() {
             <Text style={styles.text}>{t('titre.ajouter')}</Text>
             <Text style={styles.muted}>{t('titre.ajouter_aide')}</Text>
           </View>
-          <SquareSwitch value={add} onValueChange={setAdd} disabled={busy} />
+          <SquareSwitch
+            label={t('titre.ajouter')}
+            value={add}
+            onValueChange={setAdd}
+            disabled={busy}
+          />
         </View>
 
-        <Pressable
+        <Touche
           style={[styles.button, !canSubmit && styles.disabled]}
           disabled={!canSubmit}
           onPress={() => classify(link.trim(), add)}
         >
           <Text style={styles.buttonText}>{busy ? t('titre.en_cours') : t('titre.valider')}</Text>
-        </Pressable>
+        </Touche>
       </View>
 
       {busy && <Loading label={t('titre.analyse')} />}
@@ -110,11 +117,24 @@ export default function TrackScreen() {
             {t('titre.n_casiers', { n: casiers.length })}
           </Text>
 
-          {result.rows.map((row, index) => (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {casiers.map((row) => (
+              <Pochette
+                key={row.key}
+                taille={132}
+                casier={{
+                  key: row.key as string,
+                  name: row.name,
+                  legende: t(`verdict.${row.status}`, { detail: '' }),
+                }}
+              />
+            ))}
+          </View>
+
+          {/* « Titres likés » n'est pas un casier, et un échec a besoin de la
+              place de son détail : les deux gardent une ligne. */}
+          {lignes.map((row, index) => (
             <View key={index} style={styles.listRow}>
-              {/* « Titres likés » n'est pas un casier : pas de carré, mais un
-                  retrait de même largeur pour que les noms restent alignés. */}
-              {row.key ? <Swatch keyName={row.key} /> : <View style={{ width: 12 }} />}
               <Text style={[styles.text, { flex: 1 }]} numberOfLines={1}>
                 {row.name === api.LIKED_SONGS ? t('verdict.liked_songs') : row.name}
               </Text>

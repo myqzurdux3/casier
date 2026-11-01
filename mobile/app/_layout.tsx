@@ -19,6 +19,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ConfirmationProvider } from '@/components/Confirmation';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
+import { DUREE_MS, useMouvementReduit } from '@/lib/mouvement';
 import { colors } from '@/lib/theme';
 
 /**
@@ -52,19 +53,24 @@ function PartageRacine() {
  *  le fournisseur. */
 function Navigateur() {
   const { t } = useI18n();
+  const reduit = useMouvementReduit();
   return (
     <>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
+          headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
+          animation: reduit ? 'none' : 'fade',
+          animationDuration: DUREE_MS,
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ title: t('ecran.connexion') }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="job" options={{ title: t('ecran.progression') }} />
+        <Stack.Screen name="casier/[key]" options={{ title: '' }} />
       </Stack>
       <PartageRacine />
     </>

@@ -17,7 +17,8 @@ import { colors } from '@/lib/theme';
 export interface CasierPochette {
   key: string;
   name: string;
-  count: number;
+  /** Compteur de titres, ou verdict sur l'écran du titre. */
+  legende: string | number;
 }
 
 /** Décalage du disque, en fraction de la taille, depuis le coin haut droit. */
@@ -44,7 +45,7 @@ export function Pochette({
 
   return (
     <Touche
-      accessibilityLabel={`${casier.name}, ${casier.count}`}
+      accessibilityLabel={`${casier.name}, ${casier.legende}`}
       disabled={!onPress}
       onPress={onPress}
       style={{
@@ -79,7 +80,7 @@ export function Pochette({
         numberOfLines={1}
         style={{ color: colors.onPochette, fontFamily: 'monospace', fontSize: 12, marginTop: 2 }}
       >
-        {casier.count}
+        {casier.legende}
       </Text>
     </Touche>
   );

@@ -1,33 +1,14 @@
 import { Redirect, Tabs } from 'expo-router';
-import { View } from 'react-native';
+import type { ColorValue } from 'react-native';
 
+import { Icone, type NomIcone } from '@/components/Icones';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
-/**
- * Icône d'onglet : un carré, plein quand l'onglet est actif, en contour sinon.
- *
- * Un `<View>` et non un glyphe : ça évite une dépendance à une fonte d'icônes,
- * et le carré reprend la forme du logo — c'est le lien visuel entre l'icône de
- * l'app et les casiers.
- */
-function TabSquare({ focused }: { focused: boolean }) {
-  return (
-    <View
-      style={{
-        width: 16,
-        height: 16,
-        borderRadius: 2,
-        backgroundColor: focused ? colors.accent : 'transparent',
-        borderWidth: focused ? 0 : 2,
-        borderColor: colors.faint,
-      }}
-    />
-  );
-}
-
-const icon = ({ focused }: { focused: boolean }) => <TabSquare focused={focused} />;
+const icone =
+  (nom: NomIcone) =>
+  ({ color }: { color: ColorValue }) => <Icone nom={nom} couleur={String(color)} />;
 
 export default function TabsLayout() {
   const { t } = useI18n();
@@ -42,9 +23,6 @@ export default function TabsLayout() {
       screenOptions={{
         headerStyle: {
           backgroundColor: colors.bg,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          // Un filet net plutôt que l'ombre portée d'Android.
           elevation: 0,
         },
         headerShadowVisible: false,
@@ -65,19 +43,23 @@ export default function TabsLayout() {
           écran d'aiguillage. Deux routes pour le même chemin ne se résolvent pas. */}
       <Tabs.Screen
         name="dashboard"
-        options={{ title: t('onglet.casier'), tabBarLabel: t('onglet.casier'), tabBarIcon: icon }}
-      />
-      <Tabs.Screen
-        name="track"
-        options={{ title: t('ecran.titre_unite'), tabBarLabel: t('onglet.titre'), tabBarIcon: icon }}
+        options={{ title: t('onglet.accueil'), tabBarIcon: icone('accueil') }}
       />
       <Tabs.Screen
         name="result"
-        options={{ title: t('onglet.tri'), tabBarLabel: t('onglet.tri'), tabBarIcon: icon }}
+        options={{ title: t('onglet.casiers'), tabBarIcon: icone('casiers') }}
+      />
+      <Tabs.Screen
+        name="track"
+        options={{
+          title: t('ecran.titre_unite'),
+          tabBarLabel: t('onglet.titre'),
+          tabBarIcon: icone('titre'),
+        }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: t('onglet.reglages'), tabBarLabel: t('onglet.reglages'), tabBarIcon: icon }}
+        options={{ title: t('onglet.reglages'), tabBarIcon: icone('reglages') }}
       />
     </Tabs>
   );

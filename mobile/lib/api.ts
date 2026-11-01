@@ -146,6 +146,8 @@ let token = '';
 // sous forme de clés et sont traduits sur place.
 let language = 'fr';
 let onUnauthorized: (() => void) | null = null;
+// Dernier résultat reçu : le serveur répond 304 tant qu'il n'a pas changé.
+let resultat: { etag: string; document: ResultDocument } | null = null;
 
 export function configure(options: {
   baseUrl?: string;
@@ -154,7 +156,11 @@ export function configure(options: {
   onUnauthorized?: () => void;
 }) {
   if (options.baseUrl !== undefined) baseUrl = options.baseUrl.replace(/\/+$/, '');
-  if (options.token !== undefined) token = options.token;
+  if (options.token !== undefined) {
+    // Le document mémorisé appartient au jeton qui l'a obtenu.
+    if (options.token !== token) resultat = null;
+    token = options.token;
+  }
   if (options.language !== undefined) language = options.language;
   if (options.onUnauthorized !== undefined) onUnauthorized = options.onUnauthorized;
 }
@@ -202,7 +208,13 @@ function networkError(error: unknown): ApiError {
 async function request<T>(
   method: string,
   path: string,
-  options: { body?: unknown; slow?: boolean; auth?: boolean } = {}
+  options: {
+    body?: unknown;
+    slow?: boolean;
+    auth?: boolean;
+    etag?: string;
+    onEtag?: (etag: string | null) => void;
+  } = {}
 ): Promise<T> {
   if (!baseUrl) {
     throw new ApiError(
@@ -229,6 +241,7 @@ async function request<T>(
         'Accept-Language': language,
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(options.auth === false ? {} : { Authorization: `Bearer ${token}` }),
+        ...(options.etag ? { 'If-None-Match': options.etag } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
@@ -237,6 +250,9 @@ async function request<T>(
   } finally {
     clearTimeout(timer);
   }
+
+  options.onEtag?.(response.headers.get('ETag'));
+  if (response.status === 304) return null as T;
 
   const raw = await response.text();
   let payload: any = null;
@@ -291,6 +307,7 @@ export async function logout(): Promise<void> {
     await request('POST', '/api/v1/auth/logout');
   } finally {
     token = '';
+    resultat = null;
   }
 }
 
@@ -316,13 +333,44 @@ export const classifyTrack = (link: string, add: boolean) =>
 
 // --- Résultat et réglages ---------------------------------------------------
 
-export const getResult = () => request<ResultDocument>('GET', '/api/v1/result');
+export interface ResultSummary {
+  track_count: number;
+  playlists: { key: string; name: string; count: number }[];
+}
 
-export const removeFromResult = (key: string, trackId: string) =>
-  request<ResultDocument>(
+export const getResultSummary = () =>
+  request<ResultSummary>('GET', '/api/v1/result/summary');
+
+/** Le résumé, ou `null` tant qu'aucun tri n'a eu lieu : un état, pas une panne. */
+export async function getResumeOuRien(): Promise<ResultSummary | null> {
+  try {
+    return await getResultSummary();
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'no_result') return null;
+    throw error;
+  }
+}
+
+export async function getResult(): Promise<ResultDocument> {
+  const connu = resultat;
+  let etag: string | null = null;
+  const document = await request<ResultDocument | null>('GET', '/api/v1/result', {
+    etag: connu?.etag,
+    onEtag: (valeur) => (etag = valeur),
+  });
+  if (document === null && connu) return connu.document;
+  resultat = etag && document ? { etag, document } : null;
+  return document as ResultDocument;
+}
+
+export async function removeFromResult(key: string, trackId: string): Promise<ResultDocument> {
+  const document = await request<ResultDocument>(
     'DELETE',
     `/api/v1/result/${encodeURIComponent(key)}/${encodeURIComponent(trackId)}`
   );
+  resultat = null;
+  return document;
+}
 
 export const getSettings = () => request<Settings>('GET', '/api/v1/settings');
 

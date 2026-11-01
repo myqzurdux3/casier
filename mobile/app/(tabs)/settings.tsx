@@ -7,10 +7,8 @@
  */
 
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
-  Alert,
-  Pressable,
   RefreshControl,
   ScrollView,
   Text,
@@ -18,46 +16,98 @@ import {
   View,
 } from 'react-native';
 
+import { useConfirmation } from '@/components/Confirmation';
 import { ErrorBanner, Loading } from '@/components/Feedback';
 import { SquareSwitch } from '@/components/SquareSwitch';
 import { Swatch } from '@/components/Swatch';
+import { Touche } from '@/components/Touche';
 import { useI18n, type LangPref } from '@/lib/i18n';
 import * as api from '@/lib/api';
+import { cache, useDonnee } from '@/lib/cache';
 import { colors, styles } from '@/lib/theme';
 
 const GROUPS = ['moods', 'genres', 'specials'] as const;
 const TOLERANCES = ['large', 'stricte'] as const;
 const LANGUES: LangPref[] = ['auto', 'fr', 'en'];
 
+/** Choix exclusif : un seul cadre coupé en parts, pour le dire par la forme. */
+function Segments<T extends string>({
+  valeurs,
+  valeur,
+  libelle,
+  surChoix,
+  desactive,
+}: {
+  valeurs: readonly T[];
+  valeur: T;
+  libelle: (valeur: T) => string;
+  surChoix: (valeur: T) => void;
+  desactive?: boolean;
+}) {
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      style={{
+        flexDirection: 'row',
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 8,
+        overflow: 'hidden',
+      }}
+    >
+      {valeurs.map((option) => {
+        const actif = valeur === option;
+        return (
+          <Touche
+            key={option}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: actif, disabled: Boolean(desactive) }}
+            disabled={desactive}
+            onPress={() => surChoix(option)}
+            style={[
+              {
+                flex: 1,
+                paddingVertical: 13,
+                alignItems: 'center',
+                backgroundColor: actif ? colors.surface : 'transparent',
+              },
+              desactive && styles.disabled,
+            ]}
+          >
+            <Text
+              style={{
+                color: actif ? colors.text : colors.muted,
+                fontSize: 15,
+                fontWeight: actif ? '700' : '600',
+              }}
+            >
+              {libelle(option)}
+            </Text>
+          </Touche>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const { t, pref, setPref } = useI18n();
-  const [settings, setSettings] = useState<api.Settings | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const { demander } = useConfirmation();
+  const { donnee: settings, erreur, rafraichir: refresh } = useDonnee('reglages', api.getSettings);
+  const [erreurEcriture, setErreurEcriture] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const error = erreurEcriture ?? erreur;
 
-  const refresh = useCallback(async () => {
-    try {
-      setSettings(await api.getSettings());
-      setError(null);
-    } catch (err) {
-      setError(err);
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-    }, [refresh])
-  );
+  useFocusEffect(refresh);
 
   async function patch(changes: Partial<api.Settings>) {
     setBusy(true);
     try {
-      setSettings(await api.putSettings(changes));
-      setError(null);
+      cache.poser('reglages', await api.putSettings(changes));
+      setErreurEcriture(null);
     } catch (err) {
-      setError(err);
+      setErreurEcriture(err);
     } finally {
       setBusy(false);
     }
@@ -65,26 +115,20 @@ export default function SettingsScreen() {
 
   function removeCategory(group: string, key: string, name: string) {
     if (!settings) return;
-    Alert.alert(
-      t('reglages.supprimer_categorie'),
-      t('reglages.ne_sera_plus_proposee', { name }),
-      [
-      { text: t('commun.annuler'), style: 'cancel' },
-      {
-        text: t('reglages.supprimer'),
-        style: 'destructive',
-        onPress: () => {
-          const categories = {
-            ...settings.categories,
-            [group]: Object.fromEntries(
-              Object.entries(settings.categories[group]).filter(([k]) => k !== key)
-            ),
-          };
-          void patch({ categories });
-        },
+    demander({
+      titre: t('reglages.supprimer_categorie'),
+      message: t('reglages.ne_sera_plus_proposee', { name }),
+      confirmer: t('reglages.supprimer'),
+      onConfirmer: () => {
+        const categories = {
+          ...settings.categories,
+          [group]: Object.fromEntries(
+            Object.entries(settings.categories[group]).filter(([k]) => k !== key)
+          ),
+        };
+        void patch({ categories });
       },
-      ]
-    );
+    });
   }
 
   if (!settings) {
@@ -108,99 +152,37 @@ export default function SettingsScreen() {
       <ErrorBanner error={error} onRetry={refresh} />
 
       <View style={[styles.card, { borderTopWidth: 0 }]}>
-        <Text style={styles.title}>{t('reglages.langue')}</Text>
+        <Text style={styles.heading}>{t('reglages.langue')}</Text>
         <Text style={styles.muted}>{t('reglages.langue_aide')}</Text>
-        {/* Purement local : aucun appel réseau, le serveur apprend la langue
-            par l'en-tête Accept-Language de la requête suivante. */}
-        <View
-          style={{
-            flexDirection: 'row',
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: 4,
-            overflow: 'hidden',
-          }}
-        >
-          {LANGUES.map((valeur) => {
-            const actif = pref === valeur;
-            return (
-              <Pressable
-                key={valeur}
-                style={{
-                  flex: 1,
-                  paddingVertical: 13,
-                  alignItems: 'center',
-                  backgroundColor: actif ? colors.accent : 'transparent',
-                }}
-                onPress={() => setPref(valeur)}
-              >
-                <Text
-                  style={{
-                    color: actif ? colors.onAccent : colors.muted,
-                    fontSize: 15,
-                    fontWeight: actif ? '700' : '600',
-                  }}
-                >
-                  {t(`reglages.langue.${valeur}`)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* Purement local : le serveur apprend la langue par l'en-tête
+            Accept-Language de la requête suivante. */}
+        <Segments
+          valeurs={LANGUES}
+          valeur={pref}
+          libelle={(valeur) => t(`reglages.langue.${valeur}`)}
+          surChoix={setPref}
+        />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.title}>{t('reglages.tolerance')}</Text>
+        <Text style={styles.heading}>{t('reglages.tolerance')}</Text>
         <Text style={styles.muted}>{t('reglages.tolerance_aide')}</Text>
-        {/* Un seul cadre coupé en deux, et non deux boutons voisins : les deux
-            moitiés sont exclusives, la forme doit le dire. */}
-        <View
-          style={{
-            flexDirection: 'row',
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: 4,
-            overflow: 'hidden',
-          }}
-        >
-          {TOLERANCES.map((value) => {
-            const actif = settings.tolerance === value;
-            return (
-              <Pressable
-                key={value}
-                style={[
-                  {
-                    flex: 1,
-                    paddingVertical: 13,
-                    alignItems: 'center',
-                    backgroundColor: actif ? colors.accent : 'transparent',
-                  },
-                  busy && styles.disabled,
-                ]}
-                disabled={busy}
-                onPress={() => patch({ tolerance: value })}
-              >
-                <Text
-                  style={{
-                    color: actif ? colors.onAccent : colors.muted,
-                    fontSize: 15,
-                    fontWeight: actif ? '700' : '600',
-                  }}
-                >
-                  {t(`reglages.${value}`)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segments
+          valeurs={TOLERANCES}
+          valeur={settings.tolerance}
+          libelle={(valeur) => t(`reglages.${valeur}`)}
+          surChoix={(tolerance) => patch({ tolerance })}
+          desactive={busy}
+        />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.title}>{t('reglages.playlists')}</Text>
+        <Text style={styles.heading}>{t('reglages.playlists')}</Text>
 
         <Text style={styles.label}>{t('reglages.prefixe')}</Text>
         <TextInput
           style={styles.input}
+          accessibilityLabel={t('reglages.prefixe')}
           defaultValue={settings.playlist_prefix}
           placeholder={t('reglages.prefixe_exemple')}
           placeholderTextColor={colors.faint}
@@ -213,6 +195,7 @@ export default function SettingsScreen() {
             <Text style={styles.muted}>{t('reglages.publiques_aide')}</Text>
           </View>
           <SquareSwitch
+            label={t('reglages.publiques')}
             value={settings.playlist_public}
             disabled={busy}
             onValueChange={(value) => patch({ playlist_public: value })}
@@ -225,12 +208,16 @@ export default function SettingsScreen() {
         const open = openGroup === group;
         return (
           <View key={group} style={styles.card}>
-            <Pressable style={styles.row} onPress={() => setOpenGroup(open ? null : group)}>
+            <Touche
+              style={styles.row}
+              accessibilityState={{ expanded: open }}
+              onPress={() => setOpenGroup(open ? null : group)}
+            >
               <Text style={[styles.heading, { flex: 1 }]}>{t(`reglages.${group}`)}</Text>
               <Text style={[styles.label, { color: colors.muted }]}>
                 {entries.length} {open ? '▾' : '▸'}
               </Text>
-            </Pressable>
+            </Touche>
 
             {/* Une seule fois dans l'en-tête : répété sous chaque catégorie,
                 c'était du bruit. */}
@@ -240,9 +227,12 @@ export default function SettingsScreen() {
 
             {open &&
               entries.map(([key, entry]) => (
-                <Pressable
+                <Touche
                   key={key}
                   style={styles.listRow}
+                  accessibilityLabel={entry.name}
+                  accessibilityActions={[{ name: 'supprimer', label: t('reglages.supprimer') }]}
+                  onAccessibilityAction={() => removeCategory(group, key, entry.name)}
                   onLongPress={() => removeCategory(group, key, entry.name)}
                 >
                   {/* Aligné sur la première ligne de texte et non centré : la
@@ -254,7 +244,7 @@ export default function SettingsScreen() {
                     <Text style={styles.text}>{entry.name}</Text>
                     <Text style={styles.muted}>{entry.description}</Text>
                   </View>
-                </Pressable>
+                </Touche>
               ))}
           </View>
         );

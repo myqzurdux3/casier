@@ -67,10 +67,10 @@ export const styles = StyleSheet.create({
     lineHeight: 17,
   },
   input: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 4,
+    borderRadius: 8,
     padding: 12,
     color: colors.text,
     fontFamily: 'monospace',
@@ -78,17 +78,15 @@ export const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: colors.accent,
-    borderRadius: 4,
+    borderRadius: 8,
     paddingVertical: 15,
     alignItems: 'center',
   },
   buttonText: { color: colors.onAccent, fontSize: 15, fontWeight: '700' },
-  // Conservé pour les écrans que la refonte n'a pas encore repris : les tâches
-  // secondaires deviendront des lignes de liste, et ce style disparaîtra alors.
   buttonGhost: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 4,
+    borderRadius: 8,
     paddingVertical: 13,
     alignItems: 'center',
   },
@@ -103,10 +101,8 @@ export const styles = StyleSheet.create({
     minHeight: 44,
     paddingVertical: 10,
   },
-  // Puce d'état. Rectangulaire et non une pastille : c'est la forme du carré
-  // du logo, reprise partout.
   chip: {
-    borderRadius: 2,
+    borderRadius: 4,
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderWidth: 1,
@@ -121,7 +117,7 @@ export const styles = StyleSheet.create({
   // Marge horizontale portée par le bandeau lui-même : `content` n'en met plus,
   // et un bandeau posé directement dans l'écran toucherait sinon les bords.
   banner: {
-    borderRadius: 4,
+    borderRadius: 8,
     padding: 12,
     borderWidth: 1,
     marginHorizontal: 20,

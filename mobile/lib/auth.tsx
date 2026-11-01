@@ -10,6 +10,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 import * as api from './api';
+import { cache } from './cache';
 import * as session from './session';
 
 interface AuthState {
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // stocké est effacé aussi : il reviendrait sinon au prochain lancement.
     api.configure({
       onUnauthorized: () => {
+        cache.purger();
         void session.clear();
         if (alive) setSignedIn(false);
       },
@@ -67,6 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSignedIn(true);
       },
       async signOut() {
+        cache.purger();
         await session.clear();
         setSignedIn(false);
       },

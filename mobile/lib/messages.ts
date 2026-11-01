@@ -60,9 +60,9 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   },
 
   // --- Onglets et titres d'écran ---
-  'onglet.casier': { fr: 'Casier', en: 'Locker' },
+  'onglet.accueil': { fr: 'Accueil', en: 'Home' },
+  'onglet.casiers': { fr: 'Casiers', en: 'Crates' },
   'onglet.titre': { fr: 'Titre', en: 'Track' },
-  'onglet.tri': { fr: 'Tri', en: 'Sort' },
   'onglet.reglages': { fr: 'Réglages', en: 'Settings' },
   'ecran.titre_unite': { fr: "Titre à l'unité", en: 'Single track' },
   'ecran.progression': { fr: 'Progression', en: 'Progress' },
@@ -80,7 +80,7 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
 
   // --- Accueil ---
   'accueil.titres_en_cache': { fr: 'Titres en cache', en: 'Cached tracks' },
-  'accueil.casiers': { fr: 'Casiers', en: 'Lockers' },
+  'accueil.casiers': { fr: 'Casiers', en: 'Crates' },
   'accueil.compte_lie': { fr: 'Compte lié', en: 'Account linked' },
   'accueil.compte_non_lie': { fr: 'Compte non lié', en: 'Account not linked' },
   'accueil.cle_ok': { fr: 'Clé Claude OK', en: 'Claude key OK' },
@@ -93,7 +93,6 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'accueil.trier': { fr: 'Trier', en: 'Sort' },
   'accueil.estimation': { fr: '{count} titres · {duree}', en: '{count} tracks · {duree}' },
   'accueil.rien_a_classer': { fr: 'rien à classer', en: 'nothing to sort' },
-  'accueil.casiers_remplis': { fr: 'Casiers les plus remplis', en: 'Fullest lockers' },
   'accueil.autres_taches': { fr: 'Autres tâches', en: 'Other tasks' },
   'accueil.deconnexion': { fr: 'Déconnexion', en: 'Sign out' },
   'accueil.etat_illisible': {
@@ -123,19 +122,24 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   },
 
   // --- Tri ---
-  'tri.titre': { fr: 'Tri', en: 'Sort' },
   'tri.comptes': {
     fr: '{casiers} casiers · {titres} titres',
-    en: '{casiers} lockers · {titres} tracks',
+    en: '{casiers} crates · {titres} tracks',
   },
   'tri.aide': {
     fr: "Appui long sur un titre pour le retirer. Le retrait ne touche que le classement local — relance un import pour le répercuter sur Spotify.",
     en: 'Long-press a track to remove it. Removal only affects the local sort — run an import to push it to Spotify.',
   },
   'tri.vide': {
-    fr: "Aucun classement enregistré. Lance un tri depuis l'onglet Casier.",
-    en: 'No sort saved yet. Run one from the Locker tab.',
+    fr: "Aucun classement enregistré. Lance un tri depuis l'accueil.",
+    en: 'No sort saved yet. Run one from Home.',
   },
+  'tri.casier_vide': {
+    fr: 'Ce casier est vide.',
+    en: 'This crate is empty.',
+  },
+  'tri.autres_casiers': { fr: 'Autres casiers', en: 'Other crates' },
+  'tri.action_retirer': { fr: 'Retirer du casier', en: 'Remove from crate' },
   'tri.n_titres': { fr: '{n} titres', en: '{n} tracks' },
   'tri.retirer_titre': { fr: 'Retirer ce titre ?', en: 'Remove this track?' },
   'tri.retirer': { fr: 'Retirer', en: 'Remove' },
@@ -157,7 +161,7 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
     fr: 'Claude analyse le titre — jusqu’à une minute.',
     en: 'Claude is analysing the track — up to a minute.',
   },
-  'titre.n_casiers': { fr: '{n} casiers', en: '{n} lockers' },
+  'titre.n_casiers': { fr: '{n} casiers', en: '{n} crates' },
   'titre.rien_modifie': {
     fr: "Rien n'a été modifié — active « Ajouter réellement » pour appliquer.",
     en: 'Nothing was changed — turn on “Actually add” to apply.',
@@ -218,6 +222,10 @@ export const MESSAGES: Record<string, Record<Lang, string>> = {
   'job.done': { fr: 'terminé', en: 'done' },
   'job.error': { fr: 'échec', en: 'failed' },
   'job.pas_de_sortie': { fr: 'Pas encore de sortie.', en: 'No output yet.' },
+  'job.lots': { fr: '{faits} lots sur {total}', en: '{faits} of {total} batches' },
+  'job.voir_journal': { fr: 'Voir le journal', en: 'Show the log' },
+  'job.masquer_journal': { fr: 'Masquer le journal', en: 'Hide the log' },
+  'job.voir_resultat': { fr: 'Voir les casiers', en: 'View crates' },
 };
 
 /**

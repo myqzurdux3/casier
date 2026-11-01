@@ -1,13 +1,15 @@
-/** Casier : état du serveur, action principale, tâches secondaires. */
+/** Accueil : chiffres, action principale, casiers, tâches secondaires. */
 
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 
 import { Empty, ErrorBanner, Loading } from '@/components/Feedback';
-import { Swatch } from '@/components/Swatch';
+import { Grille } from '@/components/Grille';
+import { Touche } from '@/components/Touche';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useDonnee } from '@/lib/cache';
 import { useI18n, type Traduire } from '@/lib/i18n';
 import { bannerStyle, colors, styles } from '@/lib/theme';
 
@@ -65,36 +67,35 @@ function Chip({ on, label }: { on: boolean; label: string }) {
 export default function DashboardScreen() {
   const { signOut } = useAuth();
   const { t } = useI18n();
-  const [status, setStatus] = useState<api.Status | null>(null);
-  const [result, setResult] = useState<api.ResultDocument | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const etat = useDonnee('etat', api.getStatus);
+  const resume = useDonnee('resume', api.getResumeOuRien);
+  const [erreurAction, setErreurAction] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  const refresh = useCallback(async () => {
-    try {
-      setStatus(await api.getStatus());
-      setError(null);
-    } catch (err) {
-      setError(err);
-      return;
-    }
-    // Les derniers casiers sont un agrément : leur absence n'est pas une erreur
-    // d'écran, elle fait juste disparaître la section.
-    try {
-      setResult(await api.getResult());
-    } catch {
-      setResult(null);
-    }
-  }, []);
+  const status = etat.donnee;
+  const erreur = erreurAction ?? etat.erreur;
 
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-    }, [refresh])
+  const refresh = useCallback(() => {
+    etat.rafraichir();
+    resume.rafraichir();
+  }, [etat.rafraichir, resume.rafraichir]);
+  useFocusEffect(refresh);
+
+  const casiers = useMemo(
+    () =>
+      [...(resume.donnee?.playlists ?? [])]
+        .sort((a, b) => b.count - a.count)
+        .map((p) => ({ key: p.key, name: p.name, legende: p.count })),
+    [resume.donnee]
+  );
+  const ouvrir = useCallback(
+    (key: string) => router.push({ pathname: '/casier/[key]', params: { key } }),
+    []
   );
 
   async function launch(action: api.JobAction) {
     setBusy(true);
+    setErreurAction(null);
     try {
       const { job_id } = await api.startJob(action);
       router.push({ pathname: '/job', params: { id: job_id } });
@@ -103,7 +104,7 @@ export default function DashboardScreen() {
       if (err instanceof api.ApiError && err.code === 'job_busy' && err.jobId) {
         router.push({ pathname: '/job', params: { id: err.jobId } });
       } else {
-        setError(err);
+        setErreurAction(err);
       }
     } finally {
       setBusy(false);
@@ -119,44 +120,22 @@ export default function DashboardScreen() {
     }
   }
 
-  if (!status && !error) return <Loading label={t('commun.lecture_etat')} />;
+  if (!status && !erreur) return <Loading label={t('commun.lecture_etat')} />;
 
-  const casiers = result
-    ? [...result.playlists].sort((a, b) => b.track_ids.length - a.track_ids.length).slice(0, 4)
-    : [];
-
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={false} onRefresh={refresh} tintColor={colors.text} />
-      }
-    >
-      <ErrorBanner error={error} onRetry={refresh} />
+  const entete = (
+    <View>
+      <ErrorBanner error={erreur} onRetry={refresh} />
+      {!status && erreur ? <Empty>{t('accueil.etat_illisible')}</Empty> : null}
 
       {status && (
         <>
-          {/* 1 — Métriques */}
           <View style={[styles.card, { borderTopWidth: 0 }]}>
-            <View style={styles.row}>
-              <Text style={styles.title}>{t('onglet.casier')}</Text>
-              <Text style={[styles.label, { color: colors.faint }]}>v{status.version}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', marginTop: 4 }}>
+            <View style={{ flexDirection: 'row' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.metric}>{status.liked_count}</Text>
                 <Text style={styles.label}>{t('accueil.titres_en_cache')}</Text>
               </View>
-              <View
-                style={{
-                  flex: 1,
-                  gap: 2,
-                  paddingLeft: 20,
-                  borderLeftWidth: 1,
-                  borderLeftColor: colors.border,
-                }}
-              >
+              <View style={{ flex: 1, gap: 2, paddingLeft: 20 }}>
                 <Text style={styles.metric}>
                   {status.has_result ? status.playlist_count : '—'}
                 </Text>
@@ -164,8 +143,7 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            {/* 2 — Puces d'état */}
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
               <Chip
                 on={status.spotify_ready}
                 label={t(status.spotify_ready ? 'accueil.compte_lie' : 'accueil.compte_non_lie')}
@@ -183,24 +161,25 @@ export default function DashboardScreen() {
             </View>
           )}
 
-          {/* 3 — Action principale, une seule par écran */}
-          <View style={styles.card}>
+          <View style={[styles.card, { borderTopWidth: 0 }]}>
             {status.job ? (
-              <Pressable
+              <Touche
                 style={styles.button}
                 onPress={() => router.push({ pathname: '/job', params: { id: status.job!.id } })}
               >
-                <Text style={styles.buttonText}>{t('accueil.suivre_job', { name: status.job.name })}</Text>
-              </Pressable>
+                <Text style={styles.buttonText}>
+                  {t('accueil.suivre_job', { name: status.job.name })}
+                </Text>
+              </Touche>
             ) : (
               <>
-                <Pressable
+                <Touche
                   style={[styles.button, busy && styles.disabled]}
                   disabled={busy}
                   onPress={() => launch(ACTION_PRINCIPALE)}
                 >
                   <Text style={styles.buttonText}>{t('accueil.trier')}</Text>
-                </Pressable>
+                </Touche>
                 <Text style={[styles.label, { textAlign: 'center' }]}>
                   {t('accueil.estimation', {
                     count: status.liked_count,
@@ -210,59 +189,47 @@ export default function DashboardScreen() {
               </>
             )}
           </View>
-
-          {/* 4 — Derniers casiers remplis */}
-          {casiers.length > 0 && (
-            <View style={styles.card}>
-              <Text style={styles.label}>{t('accueil.casiers_remplis')}</Text>
-              {casiers.map((casier) => (
-                <Pressable
-                  key={casier.key}
-                  style={styles.listRow}
-                  onPress={() => router.navigate('/result')}
-                >
-                  <Swatch keyName={casier.key} />
-                  <Text style={[styles.text, { flex: 1 }]} numberOfLines={1}>
-                    {casier.name}
-                  </Text>
-                  <Text style={[styles.mono, { color: colors.muted }]}>
-                    {casier.track_ids.length}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-
-          {/* 5 — Tâches secondaires */}
-          <View style={styles.card}>
-            <Text style={styles.label}>{t('accueil.autres_taches')}</Text>
-            {SECONDAIRES.map((action) => (
-              <Pressable
-                key={action}
-                style={[styles.listRow, busy && styles.disabled]}
-                disabled={busy}
-                onPress={() => launch(action)}
-              >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: colors.text, fontSize: 16 }}>{t(`tache.${action}`)}</Text>
-                  <Text style={styles.label}>{t(`tache.${action}.aide`)}</Text>
-                </View>
-                <Text style={{ color: colors.faint, fontSize: 16 }}>▸</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          {/* 6 — Déconnexion */}
-          <View style={styles.card}>
-            <Pressable style={styles.listRow} onPress={disconnect}>
-              <Text style={[styles.text, { flex: 1, color: colors.muted }]}>{t('accueil.deconnexion')}</Text>
-              <Text style={{ color: colors.faint, fontSize: 16 }}>▸</Text>
-            </Pressable>
-          </View>
         </>
       )}
+    </View>
+  );
 
-      {!status && error ? <Empty>{t('accueil.etat_illisible')}</Empty> : null}
-    </ScrollView>
+  const pied = status ? (
+    <View style={{ marginTop: 16 }}>
+      <View style={styles.card}>
+        <Text style={styles.label}>{t('accueil.autres_taches')}</Text>
+        {SECONDAIRES.map((action) => (
+          <Touche
+            key={action}
+            style={[styles.listRow, busy && styles.disabled]}
+            disabled={busy}
+            accessibilityHint={t(`tache.${action}.aide`)}
+            onPress={() => launch(action)}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.text}>{t(`tache.${action}`)}</Text>
+              <Text style={styles.muted}>{t(`tache.${action}.aide`)}</Text>
+            </View>
+          </Touche>
+        ))}
+      </View>
+      <View style={styles.card}>
+        <Touche style={styles.listRow} onPress={disconnect}>
+          <Text style={[styles.text, { flex: 1, color: colors.muted }]}>
+            {t('accueil.deconnexion')}
+          </Text>
+        </Touche>
+      </View>
+    </View>
+  ) : undefined;
+
+  return (
+    <Grille
+      casiers={casiers}
+      entete={entete}
+      pied={pied}
+      surOuvrir={ouvrir}
+      surRafraichir={refresh}
+    />
   );
 }

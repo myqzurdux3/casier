@@ -36,8 +36,11 @@ before(async () => {
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null;
 
     const reply = handler({ method: req.method, url: req.url, body, headers: req.headers });
-    res.writeHead(reply.status, { 'Content-Type': reply.raw ? 'text/html' : 'application/json' });
-    res.end(reply.raw ?? JSON.stringify(reply.body));
+    res.writeHead(reply.status, {
+      'Content-Type': reply.raw ? 'text/html' : 'application/json',
+      ...reply.headers,
+    });
+    res.end(reply.status === 304 ? undefined : (reply.raw ?? JSON.stringify(reply.body)));
   });
 
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -180,5 +183,60 @@ describe('client API', () => {
     assert.strictEqual(api.isSessionPerdue(new api.ApiError('bad_token', 'x', 401)), true);
     assert.strictEqual(api.isSessionPerdue(new api.ApiError('network', 'x')), false);
     assert.strictEqual(api.isSessionPerdue(new Error('x')), false);
+  });
+
+  test('getResult réutilise le document sur un 304', async () => {
+    const document = { track_count: 1, playlists: [], tracks: {} };
+    let recu = null;
+    handler = ({ headers }) => {
+      recu = headers['if-none-match'] ?? null;
+      return recu
+        ? { status: 304 }
+        : { status: 200, body: document, headers: { ETag: '"v1"' } };
+    };
+    assert.deepStrictEqual(await api.getResult(), document);
+    assert.strictEqual(recu, null);
+    assert.deepStrictEqual(await api.getResult(), document);
+    assert.strictEqual(recu, '"v1"');
+  });
+
+  test('changer de jeton oublie le document', async () => {
+    let recu = 'non appelé';
+    handler = ({ headers }) => {
+      recu = headers['if-none-match'] ?? null;
+      return { status: 200, body: { track_count: 0, playlists: [], tracks: {} } };
+    };
+    api.configure({ token: 'autre-compte' });
+    await api.getResult();
+    assert.strictEqual(recu, null);
+  });
+
+  test('un retrait met à jour le document mémorisé', async () => {
+    api.configure({ token: 'jeton' });
+    handler = () => ({
+      status: 200,
+      body: { track_count: 1, playlists: [], tracks: {} },
+      headers: { ETag: '"v2"' },
+    });
+    await api.getResult();
+    handler = () => ({ status: 200, body: { track_count: 0, playlists: [], tracks: {} } });
+    await api.removeFromResult('a', 'b');
+    let recu = 'non appelé';
+    handler = ({ headers }) => {
+      recu = headers['if-none-match'] ?? null;
+      return { status: 200, body: { track_count: 0, playlists: [], tracks: {} } };
+    };
+    await api.getResult();
+    assert.strictEqual(recu, null);
+  });
+
+  test('getResultSummary lit le résumé', async () => {
+    let vue = null;
+    handler = ({ url }) => {
+      vue = url;
+      return { status: 200, body: { track_count: 0, playlists: [] } };
+    };
+    await api.getResultSummary();
+    assert.strictEqual(vue, '/api/v1/result/summary');
   });
 });
