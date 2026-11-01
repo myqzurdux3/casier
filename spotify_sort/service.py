@@ -42,8 +42,59 @@ NEEDS_SPOTIFY = set(JOB_ACTIONS) - {"doctor"}
 _RESULT_LOCK = threading.Lock()
 
 
+# Dernière lecture de chaque fichier. `liked.json` et `playlists.json` pèsent
+# plusieurs mégaoctets et `status` les relit à chaque appel.
+_CACHE: dict[Path, tuple[tuple[int, int, int], object]] = {}
+_CACHE_LOCK = threading.Lock()
+
+
+def _signature(path: Path) -> tuple[int, int, int] | None:
+    """Empreinte d'un fichier. L'inode change à chaque écriture atomique."""
+    try:
+        infos = path.stat()
+    except OSError:
+        return None
+    return (infos.st_mtime_ns, infos.st_size, infos.st_ino)
+
+
 def load(path: Path):
-    return fichiers.lire_json(path)
+    """Lit un fichier JSON, sans le relire s'il n'a pas changé.
+
+    Le résultat est partagé entre les appels : le modifier fausserait les
+    lectures suivantes. Qui veut le changer travaille sur une copie.
+    """
+    signature = _signature(path)
+    if signature is None:
+        return fichiers.lire_json(path)
+    with _CACHE_LOCK:
+        connu = _CACHE.get(path)
+    if connu and connu[0] == signature:
+        return connu[1]
+    contenu = fichiers.lire_json(path)
+    if contenu is not None:
+        with _CACHE_LOCK:
+            _CACHE[path] = (signature, contenu)
+    return contenu
+
+
+def result_etag() -> str | None:
+    """Étiquette du résultat courant, sans lire son contenu."""
+    signature = _signature(PLAYLISTS)
+    return "-".join(map(str, signature)) if signature else None
+
+
+def result_summary() -> dict | None:
+    """Le résultat sans ses titres : ce que la grille de casiers affiche."""
+    document = load(PLAYLISTS)
+    if not document:
+        return None
+    return {
+        "track_count": document.get("track_count", 0),
+        "playlists": [
+            {"key": p["key"], "name": p["name"], "count": len(p.get("track_ids", []))}
+            for p in document.get("playlists", [])
+        ],
+    }
 
 
 def error_text(exc: BaseException) -> str:
@@ -288,13 +339,16 @@ def classify_one(link: str, add: bool) -> dict:
 def remove_from_result(key: str, track_id: str) -> dict:
     """Retire un titre d'une playlist du document de résultat. Retourne le document."""
     with _RESULT_LOCK:
-        document = load(PLAYLISTS)
-        if not document:
+        lu = load(PLAYLISTS)
+        if not lu:
             raise FileNotFoundError("Aucun classement enregistré.")
-        for playlist in document["playlists"]:
-            if playlist["key"] == key:
-                playlist["track_ids"] = [t for t in playlist["track_ids"] if t != track_id]
-        document["playlists"] = [p for p in document["playlists"] if p["track_ids"]]
+        playlists = [
+            {**p, "track_ids": [t for t in p["track_ids"] if t != track_id]}
+            if p["key"] == key
+            else p
+            for p in lu["playlists"]
+        ]
+        document = {**lu, "playlists": [p for p in playlists if p["track_ids"]]}
         fichiers.ecrire_json(PLAYLISTS, document)
         return document
 

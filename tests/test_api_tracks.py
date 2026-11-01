@@ -292,3 +292,55 @@ def test_la_cle_est_presente_meme_sans_ajout(client, headers, fake_spotify, sans
         "/api/v1/tracks/classify", headers=headers, json={"link": LIEN, "add": False}
     )
     assert [r["key"] for r in response.get_json()["rows"]] == ["chill"]
+
+
+# --- Résumé et cache --------------------------------------------------------
+
+
+def test_resume_du_resultat(client, headers, document):
+    body = client.get("/api/v1/result/summary", headers=headers).get_json()
+    assert body == {
+        "track_count": 2,
+        "playlists": [
+            {"key": "chill", "name": "Chill", "count": 2},
+            {"key": "fete", "name": "Fête", "count": 1},
+        ],
+    }
+
+
+def test_resume_sans_classement(client, headers):
+    service.PLAYLISTS.unlink(missing_ok=True)
+    response = client.get("/api/v1/result/summary", headers=headers)
+    assert response.status_code == 404
+    assert response.get_json()["error"]["code"] == "no_result"
+
+
+def test_etag_evite_de_renvoyer_le_resultat(client, headers, document):
+    premiere = client.get("/api/v1/result", headers=headers)
+    etag = premiere.headers["ETag"]
+
+    seconde = client.get("/api/v1/result", headers={**headers, "If-None-Match": etag})
+    assert seconde.status_code == 304
+    assert seconde.data == b""
+
+
+def test_etag_change_apres_un_retrait(client, headers, document):
+    avant = client.get("/api/v1/result", headers=headers).headers["ETag"]
+    client.delete("/api/v1/result/chill/aaa", headers=headers)
+    apres = client.get("/api/v1/result", headers={**headers, "If-None-Match": avant})
+    assert apres.status_code == 200
+    assert apres.headers["ETag"] != avant
+
+
+def test_fichier_modifie_relu(client, headers, document):
+    client.get("/api/v1/result", headers=headers)
+    autre = {**document, "track_count": 99}
+    service.PLAYLISTS.write_text(json.dumps(autre))
+    assert client.get("/api/v1/result", headers=headers).get_json()["track_count"] == 99
+
+
+def test_retrait_ne_touche_pas_le_cache_avant_ecriture(document, monkeypatch):
+    avant = service.load(service.PLAYLISTS)
+    monkeypatch.setattr(service.fichiers, "ecrire_json", lambda *a, **k: None)
+    service.remove_from_result("chill", "aaa")
+    assert avant["playlists"][0]["track_ids"] == ["aaa", "bbb"]

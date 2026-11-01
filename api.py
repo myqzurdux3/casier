@@ -12,7 +12,7 @@ navigateur : il n'y a donc pas de CSRF à protéger ici.
 import functools
 import traceback
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request
 
 import spotify_sort
 from spotify_sort import apitokens, auth, classify, config, i18n, jobs, service, throttle
@@ -243,10 +243,28 @@ def classify_track():
 @api.get("/result")
 @token_required
 def result():
+    etag = service.result_etag()
+    if etag and etag in request.if_none_match:
+        response = Response(status=304)
+        response.set_etag(etag)
+        return response
+
     document = service.load(service.PLAYLISTS)
     if not document:
         raise ApiError("no_result", i18n.t("erreur.no_result", _lang()), 404)
-    return jsonify(document)
+    response = jsonify(document)
+    if etag:
+        response.set_etag(etag)
+    return response
+
+
+@api.get("/result/summary")
+@token_required
+def result_summary():
+    resume = service.result_summary()
+    if not resume:
+        raise ApiError("no_result", i18n.t("erreur.no_result", _lang()), 404)
+    return jsonify(resume)
 
 
 @api.delete("/result/<key>/<track_id>")
