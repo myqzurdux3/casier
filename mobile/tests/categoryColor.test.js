@@ -9,45 +9,58 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { CATEGORY_COLORS, categoryColor } = require('../dist/lib/categoryColor.js');
+const { CATEGORY_COLORS, categoryColor, discPosition } = require('../dist/lib/categoryColor.js');
 
 const ATTENDU = {
-  chill: '#8E9BFF',
-  vibe: '#E8A33D',
-  fete: '#F276B8',
-  melancolie: '#7CD98A',
-  energie: '#F2795E',
-  romance: '#7CD98A',
-  'rap-us': '#4FC9B0',
-  'rap-uk': '#4FC9B0',
-  'rap-fr': '#F276B8',
-  pop: '#F2795E',
-  rock: '#5CB4F2',
-  metal: '#5CB4F2',
-  electro: '#F276B8',
-  'rnb-soul': '#F276B8',
-  'jazz-blues': '#F2795E',
-  'reggae-afro': '#F276B8',
-  latino: '#7CD98A',
-  'country-folk': '#7CD98A',
-  'classique-instrumental': '#C68CF5',
-  'chanson-francaise': '#F2795E',
-  '2010s': '#F276B8',
-  '2020s': '#7CD98A',
-  'white-girl-music': '#8E9BFF',
-  'accentué-é': '#E8A33D',
+  chill: ['#8E9BFF', 3],
+  vibe: ['#A8C97A', 1],
+  fete: ['#9CD6BE', 1],
+  melancolie: ['#7FD1D9', 3],
+  energie: ['#E58F73', 1],
+  romance: ['#7CD98A', 3],
+  'rap-us': ['#9FC4E8', 0],
+  'rap-uk': ['#4FC9B0', 1],
+  'rap-fr': ['#9CD6BE', 3],
+  pop: ['#E58F73', 3],
+  rock: ['#5CB4F2', 2],
+  metal: ['#B5A8F0', 2],
+  electro: ['#9CD6BE', 3],
+  'rnb-soul': ['#9CD6BE', 0],
+  'jazz-blues': ['#E58F73', 1],
+  'reggae-afro': ['#9CD6BE', 3],
+  latino: ['#7FD1D9', 2],
+  'country-folk': ['#7FD1D9', 0],
+  'classique-instrumental': ['#F2A0A6', 2],
+  'chanson-francaise': ['#C9BFA5', 1],
+  '2010s': ['#F276B8', 2],
+  '2020s': ['#7CD98A', 2],
+  'white-girl-music': ['#E5A6D8', 0],
+  'accentué-é': ['#A8C97A', 1],
 };
 
-test('chaque clé donne la teinte de la table partagée', () => {
-  for (const [cle, teinte] of Object.entries(ATTENDU)) {
+test('chaque clé donne la teinte et le disque de la table partagée', () => {
+  for (const [cle, [teinte, disque]] of Object.entries(ATTENDU)) {
     assert.strictEqual(categoryColor(cle), teinte, `clé ${cle}`);
+    assert.strictEqual(discPosition(cle), disque, `disque ${cle}`);
   }
+});
+
+test('seize teintes distinctes', () => {
+  assert.strictEqual(new Set(CATEGORY_COLORS).size, 16);
+});
+
+test('un nom long est tronqué dans la pochette', () => {
+  const source = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'components', 'Pochette.tsx'),
+    'utf8'
+  );
+  assert.match(source, /numberOfLines=\{2\}/);
 });
 
 test("l'encodage UTF-8 fait main donne le même résultat que Python", () => {
   // Le cas qui distingue une implémentation correcte d'une qui hache les
   // unités UTF-16 : « é » vaut deux octets, pas un.
-  assert.strictEqual(categoryColor('accentué-é'), '#E8A33D');
+  assert.strictEqual(categoryColor('accentué-é'), ATTENDU['accentué-é'][0]);
 });
 
 test('les paires de substitution sont encodées sur quatre octets', () => {

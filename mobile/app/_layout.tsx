@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ConfirmationProvider } from '@/components/Confirmation';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
@@ -75,8 +76,10 @@ export default function RootLayout() {
     <I18nProvider>
       <AuthProvider>
         <SafeAreaProvider>
-          <StatusBar style="light" />
-          <Navigateur />
+          <ConfirmationProvider>
+            <StatusBar style="light" />
+            <Navigateur />
+          </ConfirmationProvider>
         </SafeAreaProvider>
       </AuthProvider>
     </I18nProvider>

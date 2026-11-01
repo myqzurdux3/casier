@@ -3,23 +3,25 @@
 import { StyleSheet } from 'react-native';
 
 export const colors = {
-  bg: '#1B1D20',
-  surface: '#23262A',
-  border: '#33373C',
-  text: '#F2F3F4',
-  muted: '#8E959C',
-  faint: '#6E757C',
+  bg: '#171513',
+  surface: '#26221E',
+  border: '#3A342E',
+  text: '#F5F1EA',
+  muted: '#9A9288',
+  faint: '#7A7268',
   // `accent` veut dire « on peut appuyer » : action principale, onglet actif,
-  // état OK. Rien d'autre. L'appartenance à un casier se dit avec les huit
+  // état OK. Rien d'autre. L'appartenance à un casier se dit avec les seize
   // teintes de categoryColor.ts, et les deux rôles ne se croisent jamais.
   accent: '#D7E63B',
-  onAccent: '#1B1D20',
+  onAccent: '#171513',
+  // Texte posé sur une pochette : assez sombre sur chacune des seize teintes.
+  onPochette: '#171513',
   error: '#F2795E',
   warn: '#E8A33D',
   ok: '#D7E63B',
   // Fond des chromes du système de navigation (barre d'onglets), un cran plus
   // sombre que `bg` pour les détacher du contenu sans y poser de bordure.
-  chrome: '#16181A',
+  chrome: '#110F0E',
 };
 
 export const styles = StyleSheet.create({

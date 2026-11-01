@@ -10,11 +10,14 @@
  * côtés la même table de clés réelles.
  */
 
-/** Huit teintes à luminosité constante. Le jaune-vert manque volontairement :
- *  il appartient à l'accent d'action, qui veut dire « on peut appuyer ». */
+/** Seize teintes assez claires pour un texte sombre. Le jaune-vert manque
+ *  volontairement : il appartient à l'accent d'action, qui veut dire « on peut
+ *  appuyer ». Le rouge d'erreur et l'ambre d'avertissement manquent aussi. */
 export const CATEGORY_COLORS = [
-  '#F2795E', '#E8A33D', '#7CD98A', '#4FC9B0',
+  '#E58F73', '#D9AE6C', '#7CD98A', '#4FC9B0',
   '#5CB4F2', '#8E9BFF', '#C68CF5', '#F276B8',
+  '#C9BFA5', '#A8C97A', '#7FD1D9', '#9FC4E8',
+  '#B5A8F0', '#E5A6D8', '#F2A0A6', '#9CD6BE',
 ] as const;
 
 /**
@@ -68,4 +71,10 @@ function hash(key: string): number {
 
 export function categoryColor(key: string): string {
   return CATEGORY_COLORS[hash(key) % CATEGORY_COLORS.length];
+}
+
+/** Position du disque sur la pochette, prise sur d'autres bits que la teinte :
+ *  deux casiers de même couleur restent ainsi distincts. */
+export function discPosition(key: string): 0 | 1 | 2 | 3 {
+  return ((hash(key) >>> 8) % 4) as 0 | 1 | 2 | 3;
 }
