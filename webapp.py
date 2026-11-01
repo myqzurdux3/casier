@@ -36,7 +36,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import spotify_sort
-from spotify_sort import auth, colors, config, i18n, jobs, service, throttle
+from spotify_sort import auth, colors, config, fichiers, i18n, jobs, service, throttle
 from spotify_sort.service import LIKED, PLAYLISTS, REFERENCES
 
 # Le serveur n'a pas de navigateur : la CLI ne doit pas tenter d'en ouvrir un.
@@ -56,8 +56,7 @@ def _secret_key() -> bytes:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.parent.chmod(0o700)
-        path.write_text(secrets.token_hex(32))
-        path.chmod(0o600)
+        fichiers.ecrire_texte(path, secrets.token_hex(32), mode=0o600)
     return path.read_text().strip().encode()
 
 

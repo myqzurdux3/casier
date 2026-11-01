@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import auth, classify, config, export
+from . import auth, classify, config, export, fichiers
 from . import importer as import_module
 from .export import plural
 from .spotify import Spotify, SpotifyError, ensure_liked, parse_track_id
@@ -134,7 +134,7 @@ def cmd_fetch(args) -> None:
     path = args.out / "liked.json"
 
     def save(tracks: list[dict]) -> None:
-        path.write_text(json.dumps(tracks, ensure_ascii=False, indent=2))
+        fichiers.ecrire_json(path, tracks)
 
     print("Récupération des titres likés…")
     tracks = spotify.liked_tracks()
@@ -166,9 +166,8 @@ def cmd_reference(args) -> None:
         references.setdefault(key, []).extend(items)
         print(f"  ✓ « {name} » → `{key}` : {len(items)} titres")
 
-    args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / "references.json"
-    path.write_text(json.dumps(references, ensure_ascii=False, indent=2))
+    fichiers.ecrire_json(path, references)
     print(f"Écrit dans {path}")
 
 

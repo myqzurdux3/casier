@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+from . import fichiers
+
 # --- Spotify -----------------------------------------------------------------
 
 # Client ID d'une app Spotify (https://developer.spotify.com/dashboard).
@@ -302,8 +304,7 @@ def apply_settings(data: dict) -> None:
 
 
 def save_settings(data: dict) -> None:
-    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    fichiers.ecrire_json(SETTINGS_PATH, data)
     apply_settings(data)
 
 

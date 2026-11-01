@@ -1,10 +1,10 @@
 """Export du classement en JSON (format d'import) et CSV (lecture humaine)."""
 
 import csv
-import json
+import io
 from pathlib import Path
 
-from . import config
+from . import config, fichiers
 
 
 def build_document(tracks: list[dict], assignments: dict[str, list[str]]) -> dict:
@@ -52,10 +52,8 @@ def build_document(tracks: list[dict], assignments: dict[str, list[str]]) -> dic
 
 
 def write(document: dict, outdir: Path) -> tuple[Path, Path]:
-    outdir.mkdir(parents=True, exist_ok=True)
-
     json_path = outdir / "playlists.json"
-    json_path.write_text(json.dumps(document, ensure_ascii=False, indent=2))
+    fichiers.ecrire_json(json_path, document)
 
     csv_path = outdir / "tracks.csv"
     by_track: dict[str, list[str]] = {}
@@ -63,22 +61,21 @@ def write(document: dict, outdir: Path) -> tuple[Path, Path]:
         for track_id in playlist["track_ids"]:
             by_track.setdefault(track_id, []).append(playlist["name"])
 
-    with csv_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
+    tampon = io.StringIO(newline="")
+    writer = csv.writer(tampon)
+    writer.writerow(["titre", "artistes", "album", "sortie", "popularité", "playlists"])
+    for track_id, track in document["tracks"].items():
         writer.writerow(
-            ["titre", "artistes", "album", "sortie", "popularité", "playlists"]
+            [
+                track["title"],
+                ", ".join(track["artists"]),
+                track["album"],
+                track["release_date"],
+                track["popularity"],
+                " | ".join(by_track.get(track_id, [])),
+            ]
         )
-        for track_id, track in document["tracks"].items():
-            writer.writerow(
-                [
-                    track["title"],
-                    ", ".join(track["artists"]),
-                    track["album"],
-                    track["release_date"],
-                    track["popularity"],
-                    " | ".join(by_track.get(track_id, [])),
-                ]
-            )
+    fichiers.ecrire_texte(csv_path, tampon.getvalue())
 
     return json_path, csv_path
 

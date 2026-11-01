@@ -3,7 +3,6 @@
 import base64
 import hashlib
 import http.server
-import json
 import os
 import secrets
 import threading
@@ -14,9 +13,13 @@ from pathlib import Path
 
 import requests
 
-from . import config
+from . import config, fichiers
 
 TOKEN_PATH = config.secret_file("token.json")
+# Spotify fait tourner le refresh token en mode PKCE : deux rafraîchissements
+# simultanés invalident le second, et le serveur se retrouverait déconnecté.
+_LOCK = threading.Lock()
+
 AUTH_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 
@@ -120,8 +123,7 @@ def _save(tokens: dict) -> dict:
     tokens["expires_at"] = time.time() + tokens.get("expires_in", 3600) - 60
     TOKEN_PATH.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(TOKEN_PATH.parent, 0o700)
-    TOKEN_PATH.write_text(json.dumps(tokens, indent=2))
-    os.chmod(TOKEN_PATH, 0o600)
+    fichiers.ecrire_json(TOKEN_PATH, tokens, mode=0o600)
     return tokens
 
 
@@ -166,9 +168,7 @@ def _refresh(tokens: dict) -> dict:
 def granted_scopes(tokens: dict | None = None) -> set[str]:
     """Scopes réellement accordés par Spotify au token en cache."""
     if tokens is None:
-        if not TOKEN_PATH.exists():
-            return set()
-        tokens = json.loads(TOKEN_PATH.read_text())
+        tokens = fichiers.lire_json(TOKEN_PATH) or {}
     return set((tokens.get("scope") or "").split())
 
 
@@ -178,10 +178,14 @@ def missing_scopes(tokens: dict | None = None) -> set[str]:
 
 def get_access_token() -> str:
     """Retourne un access token valide, en relançant le login si nécessaire."""
-    if not TOKEN_PATH.exists():
-        return _login()["access_token"]
+    with _LOCK:
+        return _access_token_valide()
 
-    tokens = json.loads(TOKEN_PATH.read_text())
+
+def _access_token_valide() -> str:
+    tokens = fichiers.lire_json(TOKEN_PATH)
+    if not tokens:
+        return _login()["access_token"]
 
     # Un token mis en cache avant un changement de scopes reste techniquement
     # valide mais provoque des 403 opaques à l'écriture : on réautorise.

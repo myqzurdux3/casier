@@ -11,13 +11,16 @@ suffit : il n'y a rien à deviner par force brute, donc pas besoin d'un KDF lent
 """
 
 import hashlib
-import json
 import secrets
+import threading
 from datetime import datetime, timezone
 
-from . import config
+from . import config, fichiers
 
 TOKENS_PATH = config.SECRETS_DIR / "api-tokens.json"
+
+# Émettre et révoquer relisent puis réécrivent le fichier.
+_LOCK = threading.Lock()
 
 
 def _hash(token: str) -> str:
@@ -25,34 +28,29 @@ def _hash(token: str) -> str:
 
 
 def _read() -> list[dict]:
-    if not TOKENS_PATH.exists():
-        return []
-    try:
-        data = json.loads(TOKENS_PATH.read_text())
-    except (ValueError, OSError):
-        return []
+    data = fichiers.lire_json(TOKENS_PATH)
     return data if isinstance(data, list) else []
 
 
 def _write(entries: list[dict]) -> None:
     TOKENS_PATH.parent.mkdir(parents=True, exist_ok=True)
     TOKENS_PATH.parent.chmod(0o700)
-    TOKENS_PATH.write_text(json.dumps(entries, ensure_ascii=False, indent=2))
-    TOKENS_PATH.chmod(0o600)
+    fichiers.ecrire_json(TOKENS_PATH, entries, mode=0o600)
 
 
 def issue(label: str = "") -> str:
     """Crée un jeton et retourne sa valeur en clair — la seule fois où elle existe."""
     token = secrets.token_urlsafe(32)
-    entries = _read()
-    entries.append(
-        {
-            "hash": _hash(token),
-            "label": label[:80],
-            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        }
-    )
-    _write(entries)
+    with _LOCK:
+        entries = _read()
+        entries.append(
+            {
+                "hash": _hash(token),
+                "label": label[:80],
+                "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            }
+        )
+        _write(entries)
     return token
 
 
@@ -71,19 +69,21 @@ def verify(token: str) -> bool:
 
 def revoke(token: str) -> bool:
     """Retire un jeton précis. Vrai s'il existait."""
-    entries = _read()
     candidate = _hash(token)
-    remaining = [e for e in entries if e.get("hash") != candidate]
-    if len(remaining) == len(entries):
-        return False
-    _write(remaining)
+    with _LOCK:
+        entries = _read()
+        remaining = [e for e in entries if e.get("hash") != candidate]
+        if len(remaining) == len(entries):
+            return False
+        _write(remaining)
     return True
 
 
 def revoke_all() -> int:
     """Déconnecte tous les appareils. Retourne le nombre de jetons supprimés."""
-    count = len(_read())
-    _write([])
+    with _LOCK:
+        count = len(_read())
+        _write([])
     return count
 
 

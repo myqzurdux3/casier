@@ -5,11 +5,11 @@ Aucune n'importe Flask : elles impriment leur progression — captée par
 `jobs.py` quand elles tournent en arrière-plan — et retournent des données.
 """
 
-import json
 import os
+import threading
 from pathlib import Path
 
-from . import auth, classify, config, export, i18n
+from . import auth, classify, config, export, fichiers, i18n
 from . import importer as import_module
 from .spotify import Spotify, SpotifyError, ensure_liked, parse_track_id
 
@@ -37,8 +37,13 @@ def job_labels(langue: str = i18n.DEFAUT) -> dict[str, str]:
 NEEDS_SPOTIFY = set(JOB_ACTIONS) - {"doctor"}
 
 
+# Retirer un titre relit puis réécrit le document : sans verrou, deux retraits
+# simultanés en perdraient un.
+_RESULT_LOCK = threading.Lock()
+
+
 def load(path: Path):
-    return json.loads(path.read_text()) if path.exists() else None
+    return fichiers.lire_json(path)
 
 
 def error_text(exc: BaseException) -> str:
@@ -79,12 +84,11 @@ def task_fetch():
     spotify = Spotify()
     print("Récupération des titres likés…")
     tracks = spotify.liked_tracks()
-    OUT.mkdir(parents=True, exist_ok=True)
-    LIKED.write_text(json.dumps(tracks, ensure_ascii=False, indent=2))
+    fichiers.ecrire_json(LIKED, tracks)
     print(f"{len(tracks)} titres récupérés.")
     print("Récupération des genres des artistes…")
     if spotify.attach_artist_genres(tracks):
-        LIKED.write_text(json.dumps(tracks, ensure_ascii=False, indent=2))
+        fichiers.ecrire_json(LIKED, tracks)
         print("Genres ajoutés.")
     return len(tracks)
 
@@ -100,8 +104,7 @@ def task_reference():
         items = spotify.playlist_items(playlist["id"])
         references.setdefault(key, []).extend(items)
         print(f"  ✓ « {name} » → `{key}` : {len(items)} titres")
-    OUT.mkdir(parents=True, exist_ok=True)
-    REFERENCES.write_text(json.dumps(references, ensure_ascii=False, indent=2))
+    fichiers.ecrire_json(REFERENCES, references)
     return {k: len(v) for k, v in references.items()}
 
 
@@ -278,15 +281,16 @@ def classify_one(link: str, add: bool) -> dict:
 
 def remove_from_result(key: str, track_id: str) -> dict:
     """Retire un titre d'une playlist du document de résultat. Retourne le document."""
-    document = load(PLAYLISTS)
-    if not document:
-        raise FileNotFoundError("Aucun classement enregistré.")
-    for playlist in document["playlists"]:
-        if playlist["key"] == key:
-            playlist["track_ids"] = [t for t in playlist["track_ids"] if t != track_id]
-    document["playlists"] = [p for p in document["playlists"] if p["track_ids"]]
-    PLAYLISTS.write_text(json.dumps(document, ensure_ascii=False, indent=2))
-    return document
+    with _RESULT_LOCK:
+        document = load(PLAYLISTS)
+        if not document:
+            raise FileNotFoundError("Aucun classement enregistré.")
+        for playlist in document["playlists"]:
+            if playlist["key"] == key:
+                playlist["track_ids"] = [t for t in playlist["track_ids"] if t != track_id]
+        document["playlists"] = [p for p in document["playlists"] if p["track_ids"]]
+        fichiers.ecrire_json(PLAYLISTS, document)
+        return document
 
 
 # --- Réglages ---------------------------------------------------------------
