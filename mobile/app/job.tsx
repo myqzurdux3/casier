@@ -7,7 +7,7 @@
  */
 
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { type ElementRef, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { ErrorBanner, Loading } from '@/components/Feedback';
@@ -24,7 +24,7 @@ export default function JobScreen() {
   const [job, setJob] = useState<api.JobSnapshot | null>(null);
   const [error, setError] = useState<unknown>(null);
   const cursor = useRef(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ElementRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     if (!id) return;
