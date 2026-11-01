@@ -10,21 +10,21 @@
     <label for="tolerance">{{ t('panel.tolerance') }}</label>
     <select id="tolerance" name="tolerance">
       <option value="large" {{ 'selected' if settings.tolerance == 'large' }}>
-        large — playlists bien remplies, inclut en cas d'hésitation
+        {{ t('panel.tolerance_large') }}
       </option>
       <option value="stricte" {{ 'selected' if settings.tolerance == 'stricte' }}>
-        stricte — uniquement les appartenances évidentes
+        {{ t('panel.tolerance_stricte') }}
       </option>
     </select>
 
     <label for="playlist_prefix">{{ t('panel.prefixe') }}</label>
     <input id="playlist_prefix" name="playlist_prefix" value="{{ settings.playlist_prefix }}"
-           placeholder="ex. 🎵 ">
+           placeholder="{{ t('panel.prefixe_exemple') }}">
 
     <p><label class="inline">
       <input type="checkbox" name="playlist_public" value="1"
              {{ 'checked' if settings.playlist_public }}>
-      Créer les playlists en public
+      {{ t('panel.creer_playlists_publiques') }}
     </label></p>
   </div>
 
@@ -40,8 +40,8 @@
         </tr>
       {% endfor %}
       <tr>
-        <td><input name="ref_name" placeholder="nouvelle playlist"></td>
-        <td><input name="ref_key" placeholder="clé, ex. white-girl-music"></td>
+        <td><input name="ref_name" placeholder="{{ t('panel.nouvelle_playlist') }}"></td>
+        <td><input name="ref_key" placeholder="{{ t('panel.cle_exemple_reference') }}"></td>
       </tr>
     </table>
     <p class="muted">{{ t('panel.reference_vider') }}</p>
@@ -68,21 +68,20 @@
 
   <div class="card form">
     <h2>{{ t('panel.nouvelle_categorie') }}</h2>
-    <input name="new_key" placeholder="clé, ex. running">
-    <input name="new_name" placeholder="nom affiché, ex. Running">
+    <input name="new_key" placeholder="{{ t('panel.cle_exemple') }}">
+    <input name="new_name" placeholder="{{ t('panel.nom_exemple') }}">
     <select name="new_group">
       <option value="specials">{{ t('panel.categorie_speciale') }}</option>
       <option value="moods">{{ t('panel.mood') }}</option>
       <option value="genres">{{ t('panel.genre') }}</option>
     </select>
     <textarea name="new_desc" rows="3"
-      placeholder="Description envoyée au modèle : à quoi reconnaît-on cette catégorie ?"></textarea>
+      placeholder="{{ t('panel.description_exemple') }}"></textarea>
   </div>
 
   <div class="card form">
     <button>{{ t('panel.enregistrer') }}</button>
-    <span class="muted">Les décennies et « très vieux » sont calculées par règle,
-      pas modifiables ici.</span>
+    <span class="muted">{{ t('panel.categories_par_regle') }}</span>
   </div>
 </form>
 

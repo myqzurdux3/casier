@@ -2,7 +2,7 @@
 {% block title %}{{ job.name }} — Casier{% endblock %}
 {% block content %}
 <div class="card">
-  <h2>{{ job.name }} <span id="status" class="badge {{ job.status }}">{{ job.status }}</span></h2>
+  <h2>{{ job.name }} <span id="status" class="badge {{ job.status }}">{{ t('statut.' ~ job.status) }}</span></h2>
   <pre id="log" class="log"></pre>
   <p id="done" class="hidden">
     <a class="button" href="{{ url_for('result') }}">{{ t('panel.resultat') }}</a>
@@ -14,20 +14,46 @@
 const logEl = document.getElementById('log');
 const statusEl = document.getElementById('status');
 const doneEl = document.getElementById('done');
+const libelles = {{ {
+  'running': t('statut.running'),
+  'done': t('statut.done'),
+  'error': t('statut.error'),
+  'perdue': t('statut.connexion_perdue'),
+  'introuvable': t('statut.introuvable'),
+} | tojson }};
 let since = 0;
 
+function afficher(etat, classe) {
+  statusEl.textContent = libelles[etat];
+  statusEl.className = 'badge ' + classe;
+}
+
 async function poll() {
-  const response = await fetch(`{{ url_for('job_api', job_id=job.id) }}?since=${since}`);
-  if (!response.ok) { statusEl.textContent = 'injoignable'; return; }
-  const data = await response.json();
+  let response;
+  let data;
+  try {
+    response = await fetch(`{{ url_for('job_api', job_id=job.id) }}?since=${since}`);
+    // Session expirée ou job perdu au redémarrage : réessayer ne changera rien.
+    if (response.redirected || response.status === 404) {
+      afficher('introuvable', 'error');
+      doneEl.classList.remove('hidden');
+      return;
+    }
+    if (!response.ok) throw new Error(String(response.status));
+    data = await response.json();
+  } catch {
+    // Panne passagère : le job tourne toujours côté serveur.
+    afficher('perdue', 'running');
+    setTimeout(poll, 5000);
+    return;
+  }
   if (data.lines.length) {
     const atBottom = logEl.scrollHeight - logEl.scrollTop <= logEl.clientHeight + 40;
     logEl.textContent += data.lines.join('\n') + '\n';
     if (atBottom) logEl.scrollTop = logEl.scrollHeight;
   }
   since = data.next;
-  statusEl.textContent = data.status;
-  statusEl.className = 'badge ' + data.status;
+  afficher(data.status, data.status);
   if (data.status === 'running') { setTimeout(poll, 1000); }
   else { doneEl.classList.remove('hidden'); }
 }

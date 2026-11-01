@@ -217,6 +217,45 @@ MESSAGES: dict[str, dict[str, str]] = {
         "fr": "Vider le nom supprime la référence. Après modification, relance « Relire les références » sur le tableau de bord.",
         "en": "Clearing the name deletes the reference. After changing it, run “Re-read references” from the dashboard.",
     },
+    "panel.tolerance_large": {
+        "fr": "large — playlists bien remplies, inclut en cas d'hésitation",
+        "en": "broad — well-filled playlists, includes when in doubt",
+    },
+    "panel.tolerance_stricte": {
+        "fr": "stricte — uniquement les appartenances évidentes",
+        "en": "strict — obvious matches only",
+    },
+    "panel.creer_playlists_publiques": {
+        "fr": "Créer les playlists en public",
+        "en": "Create playlists as public",
+    },
+    "panel.prefixe_exemple": {"fr": "ex. 🎵 ", "en": "e.g. 🎵 "},
+    "panel.nouvelle_playlist": {"fr": "nouvelle playlist", "en": "new playlist"},
+    "panel.cle_exemple_reference": {
+        "fr": "clé, ex. white-girl-music",
+        "en": "key, e.g. white-girl-music",
+    },
+    "panel.cle_exemple": {"fr": "clé, ex. running", "en": "key, e.g. running"},
+    "panel.nom_exemple": {"fr": "nom affiché, ex. Running", "en": "display name, e.g. Running"},
+    "panel.description_exemple": {
+        "fr": "Description envoyée au modèle : à quoi reconnaît-on cette catégorie ?",
+        "en": "Description sent to the model: how do you recognise this category?",
+    },
+    "panel.categories_par_regle": {
+        "fr": "Les décennies et « très vieux » sont calculées par règle, pas modifiables ici.",
+        "en": "Decades and “very old” are computed by rule and cannot be changed here.",
+    },
+    "statut.running": {"fr": "en cours", "en": "running"},
+    "statut.done": {"fr": "terminé", "en": "done"},
+    "statut.error": {"fr": "erreur", "en": "failed"},
+    "statut.connexion_perdue": {
+        "fr": "connexion perdue, nouvel essai…",
+        "en": "Connection lost, retrying…",
+    },
+    "statut.introuvable": {
+        "fr": "tâche introuvable (serveur redémarré ou session expirée)",
+        "en": "Job not found (server restarted or session expired)",
+    },
     "panel.moods": {"fr": "Moods", "en": "Moods"},
     "panel.genres": {"fr": "Genres", "en": "Genres"},
     "panel.specials": {"fr": "Catégories spéciales", "en": "Special categories"},

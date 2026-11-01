@@ -120,7 +120,7 @@ export SPOTIFY_CLIENT_ID=your_client_id
 ```
 
 No client secret: the tool uses the OAuth PKCE flow. The token is cached in
-`~/.spotify-sort/token.json` and refreshed automatically.
+`secrets/token.json` and refreshed automatically.
 
 ### 2. Claude API key
 
@@ -346,7 +346,7 @@ back to one request per artist, and if that is refused too it carries on without
 genres. Classification then works on title / artist / album / year, which is
 still most of the signal.
 
-If you change the scopes in `config.py`, delete `~/.spotify-sort/token.json` to
+If you change the scopes in `config.py`, delete `secrets/token.json` to
 force a fresh authorisation — the cached token keeps the old ones.
 
 ## Notes
@@ -359,8 +359,9 @@ force a fresh authorisation — the cached token keeps the old ones.
   `--public`).
 - Claude cost: tracks go out in batches of 40 with the prompt cached. Expect a
   few tens of cents for ~1000 tracks.
-- A failing batch is reported and skipped: its tracks fall back to their decade
-  playlist rather than bringing the whole run down.
+- A failed batch is retried twice. If it still fails, the sort stops and the
+  previous sort stays intact. A track Claude refuses keeps only its rule-based
+  crates.
 - `fetch` writes `liked.json` **before** fetching genres: a failure at that step
   never loses the tracks already retrieved.
 

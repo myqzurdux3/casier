@@ -8,8 +8,8 @@
  *
  *   node --test tests/
  *
- * Le module est en TypeScript ; on teste la version compilée par tsc, ou à
- * défaut on saute proprement plutôt que de faire croire à une couverture.
+ * Le module est en TypeScript : on teste la version compilée par tsc. Sans elle
+ * le test échoue, un saut silencieux ferait croire à une couverture.
  */
 
 const assert = require('node:assert');
@@ -21,8 +21,8 @@ let api;
 try {
   api = require(path.join(__dirname, '..', 'dist', 'lib', 'api.js'));
 } catch {
-  console.log('dist/lib/api.js absent — lance `npx tsc --outDir dist` avant.');
-  process.exit(0);
+  console.error('dist/lib/api.js absent — lance `npx tsc --outDir dist` avant.');
+  process.exit(1);
 }
 
 let server;

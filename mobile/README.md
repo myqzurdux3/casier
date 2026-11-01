@@ -1,8 +1,8 @@
-# spotify-sort — app Android
+# Casier — app Android
 
 App native Expo, parité complète avec le panel web, plus le geste qui justifie
-le natif : depuis Spotify, « Partager → spotify-sort » classe le titre et
-l'ajoute aux playlists et aux likés.
+le natif : depuis Spotify, « Partager → Casier » classe le titre et l'ajoute aux
+playlists et aux likés.
 
 ## Prérequis
 

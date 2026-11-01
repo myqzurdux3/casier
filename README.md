@@ -116,7 +116,7 @@ export SPOTIFY_CLIENT_ID=ton_client_id
 ```
 
 Pas de client secret : l'outil utilise le flow OAuth PKCE. Le token est mis en
-cache dans `~/.spotify-sort/token.json` et rafraîchi automatiquement.
+cache dans `secrets/token.json` et rafraîchi automatiquement.
 
 ### 2. Clé API Claude
 
@@ -342,7 +342,7 @@ l'outil bascule sur des requêtes artiste par artiste, et si c'est aussi refusé
 il continue sans genres. La classification se fait alors sur titre / artiste /
 album / année, ce qui reste l'essentiel du signal.
 
-Si tu changes les scopes dans `config.py`, supprime `~/.spotify-sort/token.json`
+Si tu changes les scopes dans `config.py`, supprime `secrets/token.json`
 pour forcer une nouvelle autorisation — le token en cache garde les anciens.
 
 ## Notes
@@ -355,8 +355,9 @@ pour forcer une nouvelle autorisation — le token en cache garde les anciens.
   `--public`).
 - Coût Claude : les titres partent par lots de 40 avec le prompt en cache.
   Compte quelques dizaines de centimes pour ~1000 titres.
-- Un lot qui échoue est signalé et ignoré : ses titres retombent sur leur
-  playlist décennie plutôt que de faire planter tout le run.
+- Un lot en échec est retenté deux fois. S'il échoue encore, le tri s'arrête et
+  le classement précédent reste intact. Un titre refusé par Claude garde
+  seulement ses casiers par règle.
 - `fetch` écrit `liked.json` **avant** d'aller chercher les genres : un échec à
   cette étape ne fait jamais reperdre les titres déjà récupérés.
 
